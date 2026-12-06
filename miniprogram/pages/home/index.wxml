@@ -1,0 +1,201 @@
+<view class="page tab-page home">
+  <view class="between brand-row" >
+    <view class="row gap" >
+      <view class="brand-mark" >
+        <app-icon name="spark" size="34" tone="light" />
+      </view >
+      <text class="brand-name">
+        AI 面试官
+      </text>
+    </view >
+    <view class="pill" >
+      <view class="online-dot">
+      </view>
+      AI 面试陪练
+    </view >
+  </view >
+  <view class="hero">
+    <view class="hero-title" >
+      下一次面试，{{'\n'}}
+      <text>
+        多一点底气。
+      </text>
+    </view >
+    <view class="hero-description" >
+      围绕目标岗位，练习真实面试。
+    </view >
+    <view class="hero-art" >
+      <view class="orbit orbit-one">
+      </view>
+      <view class="orbit orbit-two">
+      </view >
+      <view class="art-dot dot-one">
+      </view>
+      <view class="art-dot dot-two">
+      </view >
+      <view class="mic-disc">
+        <app-icon name="mic" size="72" />
+      </view >
+      <view class="wave-card" >
+        <view class="wave-line short">
+        </view>
+        <view class="wave-line">
+        </view >
+        <view class="wave-line tall">
+        </view>
+        <view class="wave-line">
+        </view >
+        <view class="wave-line short">
+        </view >
+        <view class="wave-line tall">
+        </view>
+        <view class="wave-line">
+        </view >
+        <view class="wave-line short">
+        </view>
+      </view >
+    </view>
+    <button class="primary hero-button" bindtap="start" data-mode="VOICE">
+      <app-icon name="mic" tone="light" size="32" />
+      开始面试
+      <text class="button-arrow" >
+        ↗
+      </text >
+    </button>
+  </view>
+  <view wx:if="{{loggedIn}}" class="metrics" >
+    <view >
+      <view class="metric-number">
+        {{total}}
+      </view >
+      <view class="metric-label">
+        累计练习
+      </view>
+    </view >
+    <view class="metric-separator">
+    </view >
+    <view >
+      <view class="metric-number">
+        {{completed}}
+      </view >
+      <view class="metric-label">
+        近期完成
+      </view>
+    </view >
+    <view class="metric-separator">
+    </view >
+    <view >
+      <view class="metric-number">
+        {{credits}}
+      </view >
+      <view class="metric-label">
+        可用次数
+      </view>
+    </view >
+  </view >
+  <view wx:else class="guest-card between" bindtap="login" >
+    <view >
+      <view class="label guest-label">
+        登录后保存练习
+      </view >
+      <view class="sub">
+        面试记录与报告随时查看
+      </view>
+    </view >
+    <view class="arrow">
+      ↗
+    </view>
+  </view >
+  <view class="section" >
+    <view class="section-head between" >
+      <view class="section-title">
+        选择练习方式
+      </view >
+    </view >
+    <view class="mode-grid" >
+      <view class="mode-card" bindtap="start" data-mode="TEXT" >
+        <view class="mode-symbol">
+          <app-icon name="message" size="38" />
+        </view >
+        <view class="mode-title">
+          文字面试
+          <text>
+            ↗
+          </text>
+        </view >
+        <view class="sub">
+          整理回答思路
+        </view >
+      </view >
+      <view class="mode-card video-card" bindtap="start" data-mode="VIDEO" >
+        <view class="mode-symbol">
+          <app-icon name="video" size="38" />
+        </view >
+        <view class="mode-title">
+          视频模拟
+          <text>
+            ↗
+          </text>
+        </view >
+        <view class="sub">
+          练习镜头表达
+        </view >
+      </view >
+    </view >
+  </view >
+  <view class="resume-banner between" bindtap="resumes" >
+    <view class="inline-icon" >
+      <app-icon name="file" size="38" />
+      <view >
+        <view class="label guest-label">
+          上传简历
+        </view >
+        <view class="sub">
+          结合你的经历提问
+        </view>
+      </view >
+    </view >
+    <text class="arrow">
+      ›
+    </text>
+  </view >
+  <view class="section" >
+    <view class="section-head between" >
+      <view class="section-title">
+        最近的练习
+      </view >
+      <button class="link" bindtap="history">
+        全部记录 ↗
+      </button>
+    </view >
+    <view wx:if="{{loading}}" class="loading-line">
+    </view >
+    <view wx:if="{{error}}" class="notice error" bindtap="load" >
+      {{error}} · 点击重试
+    </view >
+    <view wx:for="{{recent}}" wx:key="id" class="card history-card" bindtap="detail" data-index="{{index}}" >
+      <view class="between" >
+        <view class="flex" >
+          <view class="history-title">
+            {{item.job_title}}
+          </view >
+          <view class="sub" >
+            {{item.dateLabel}} · {{item.modeLabel}}
+          </view >
+        </view >
+        <text class="tag {{item.status === 'COMPLETED' ? 'dark' : 'warm'}}" >
+          {{item.statusLabel}}
+        </text >
+        <text class="arrow">
+          ›
+        </text>
+      </view >
+    </view >
+    <view wx:if="{{!loading && !error && !recent.length}}" class="empty-practice" >
+      <app-icon name="leaf" size="38" />
+      <text >
+        暂无练习记录
+      </text >
+    </view >
+  </view >
+</view>

@@ -1,0 +1,320 @@
+<view class="page has-action report-page" >
+  <state-card wx:if="{{loading}}" title="正在读取你的复盘" loading />
+  <view wx:if="{{pending}}" class="report-pending card" >
+    <view class="loading-line">
+    </view >
+    <view class="section-title pending-title">
+      正在生成报告…
+    </view >
+    <view class="sub" >
+      可离开页面，稍后查看。
+    </view >
+  </view >
+  <view wx:if="{{error}}" class="notice error section" >
+    {{error}}
+    <button wx:if="{{retryable}}" class="secondary retry-button" bindtap="retry" loading="{{busy}}" >
+      重试生成报告
+    </button >
+    <button wx:else class="link" bindtap="load">
+      刷新报告
+    </button>
+  </view >
+  <block wx:if="{{report}}" >
+    <view class="title">
+      面试复盘
+    </view >
+    <view class="sub report-meta" >
+      {{interview.job_title}} · {{interview.dateLabel}}
+    </view >
+    <view class="score-card" >
+      <view class="between" >
+        <view >
+          <text class="tag" >
+            {{report.is_mock ? '模拟 AI 报告' : '综合训练评分'}}
+          </text >
+          <view class="score-number" >
+            {{report.scoreLabel}}
+            <text wx:if="{{report.overall_score !== null}}" >
+              / 100
+            </text >
+          </view >
+          <view class="score-caption" >
+            {{report.is_mock ? '模拟模式不提供真实能力评分' : '评分仅供训练参考'}}
+          </view >
+        </view >
+        <view class="score-art">
+          <app-icon name="leaf" size="90" />
+        </view>
+      </view >
+      <view class="score-stats" >
+        <view >
+          <text>
+            {{interview.durationLabel}}
+          </text>
+          <text>
+            练习时长
+          </text>
+        </view >
+        <view>
+          <text>
+            {{interview.answered}} 轮
+          </text>
+          <text>
+            已作答
+          </text>
+        </view >
+        <view >
+          <text>
+            {{interview.modeLabel}}
+          </text>
+          <text>
+            练习方式
+          </text>
+        </view >
+      </view >
+    </view >
+    <view wx:if="{{report.is_mock}}" class="notice section" >
+      模拟 AI 报告，仅供体验，不代表真实能力。
+    </view >
+    <view wx:if="{{trend.length > 1}}" class="card section" >
+      <view class="section-title">
+        同岗位训练趋势
+      </view >
+      <view class="sub trend-description" >
+        相同岗位与评分条件下的最近记录
+      </view >
+      <view class="trend-chart" >
+        <view wx:for="{{trend}}" wx:key="id" class="trend-column" >
+          <view class="trend-score">
+            {{item.score}}
+          </view >
+          <view class="trend-bar" style="height:{{item.height}}rpx">
+          </view >
+          <text class="trend-date">
+            {{item.date}}
+          </text>
+        </view >
+      </view >
+      <view class="footer-note trend-note" >
+        评分仅供训练参考，不代表录用概率。
+      </view >
+    </view >
+    <view class="report-tabs" >
+      <view class="report-tab {{tab === 'overview' ? 'active' : ''}}" data-tab="overview" bindtap="selectTab" >
+        能力概览
+      </view >
+      <view class="report-tab {{tab === 'questions' ? 'active' : ''}}" data-tab="questions" bindtap="selectTab" >
+        逐题复盘
+      </view >
+      <view class="report-tab {{tab === 'plan' ? 'active' : ''}}" data-tab="plan" bindtap="selectTab" >
+        练习建议
+      </view >
+    </view >
+    <block wx:if="{{tab === 'overview'}}" >
+      <view class="card" >
+        <view class="section-title">
+          岗位能力画像
+        </view >
+        <view class="sub dimension-intro">
+          {{report.job_match_feedback}}
+        </view >
+        <button class="link" bindtap="toggleEvidence">
+          {{evidenceOpen ? '收起评分依据' : '查看评分依据'}}
+        </button>
+        <view wx:for="{{report.dimensions}}" wx:key="name" class="dimension" >
+          <view class="between" >
+            <text class="dimension-name">
+              {{item.name}}
+            </text >
+            <text class="dimension-score">
+              {{item.scoreLabel}}
+            </text>
+          </view >
+          <view class="dimension-track" >
+            <view class="dimension-fill" style="width:{{item.width}}%" >
+            </view>
+          </view >
+          <view class="sub dimension-feedback">
+            {{item.feedback}}
+          </view >
+          <view wx:if="{{evidenceOpen && item.evidence.length}}" class="evidence" >
+            <view wx:for="{{item.evidence}}" wx:for-item="evidence" wx:key="*this" >
+              “{{evidence}}”
+            </view >
+          </view >
+        </view >
+      </view >
+      <view wx:if="{{report.strengths.length}}" class="card section" >
+        <view class="label inline-icon" >
+          <app-icon name="spark" size="30" />
+          优势
+        </view >
+        <view class="point" wx:for="{{report.strengths}}" wx:key="*this" >
+          <text class="point-dot">
+            ＋
+          </text>
+          <text>
+            {{item}}
+          </text>
+        </view >
+      </view >
+      <view wx:if="{{report.gaps.length}}" class="card section" >
+        <view class="label inline-icon" >
+          <app-icon name="target" size="30" />
+          待改进
+        </view >
+        <view class="point" wx:for="{{report.gaps}}" wx:key="*this" >
+          <text class="point-dot">
+            ↗
+          </text>
+          <text>
+            {{item}}
+          </text>
+        </view >
+      </view >
+    </block >
+    <block wx:elif="{{tab === 'questions'}}" >
+      <view wx:for="{{reviews}}" wx:key="turn_id" class="card review" >
+        <view class="between" bindtap="expand" data-id="{{item.turn_id}}" >
+          <text class="eyebrow">
+            ROUND {{item.no}}
+          </text >
+          <text class="arrow" >
+            {{expanded === item.turn_id ? '−' : '＋'}}
+          </text >
+        </view >
+        <view class="review-question" bindtap="expand" data-id="{{item.turn_id}}" >
+          {{item.turn.question || '本轮回答'}}
+        </view >
+        <view class="sub">
+          {{item.summary}}
+        </view >
+        <block wx:if="{{expanded === item.turn_id}}" >
+          <view class="divider">
+          </view>
+          <view class="label">
+            你的回答
+          </view >
+          <view class="answer-quote prewrap" >
+            {{item.turn.transcript || '本轮未保存转写内容'}}
+          </view >
+          <button wx:if="{{item.turn.answer_media}}" class="link" data-index="{{index}}" bindtap="replay" >
+            {{playing === item.turn.answer_media.id ? '停止回放' : '回放原始回答'}} ↗
+          </button >
+          <video wx:if="{{videoUrl && playing === item.turn.answer_media.id}}" src="{{videoUrl}}" class="review-video" controls />
+          <view wx:if="{{item.evidence.length}}" class="evidence" >
+            <view class="label">
+              回答证据
+            </view >
+            <view wx:for="{{item.evidence}}" wx:key="*this" wx:for-item="evidence" >
+              “{{evidence}}”
+            </view >
+          </view >
+          <view wx:if="{{item.strengths.length}}" class="review-section" >
+            <view class="label">
+              亮点
+            </view >
+            <view class="point" wx:for="{{item.strengths}}" wx:for-item="point" wx:key="*this" >
+              <text>
+                ＋ {{point}}
+              </text>
+            </view >
+          </view >
+          <view wx:if="{{item.weaknesses.length}}" class="review-section" >
+            <view class="label">
+              不足
+            </view >
+            <view class="point" wx:for="{{item.weaknesses}}" wx:for-item="point" wx:key="*this" >
+              <text>
+                · {{point}}
+              </text>
+            </view >
+          </view >
+          <view class="review-section" >
+            <view class="label">
+              优化建议
+            </view >
+            <view class="point" wx:for="{{item.suggestions}}" wx:for-item="point" wx:key="*this" >
+              <text>
+                ↗ {{point}}
+              </text>
+            </view >
+          </view >
+          <view class="reference" >
+            <view class="label">
+              答题思路
+            </view >
+            <view class="sub prewrap">
+              {{item.reference_approach}}
+            </view >
+            <view class="reference-note" >
+              请结合真实经历使用。
+            </view >
+          </view >
+        </block >
+      </view >
+      <view wx:if="{{!reviews.length}}" class="empty-note" >
+        本次暂无可点评的回答
+      </view >
+    </block >
+    <block wx:else >
+      <view class="card" >
+        <view class="section-title">
+          练习重点
+        </view >
+        <view class="plan-item" wx:for="{{report.recommendations}}" wx:key="*this" >
+          <text class="plan-no">
+            {{index + 1}}
+          </text>
+          <view>
+            {{item}}
+          </view>
+        </view >
+      </view >
+      <view class="card section" >
+        <view class="section-title">
+          推荐练习题
+        </view >
+        <view class="practice-question" wx:for="{{report.practice_questions}}" wx:key="*this" >
+          <text class="eyebrow">
+            0{{index + 1}}
+          </text >
+          <text>
+            {{item}}
+          </text>
+        </view >
+      </view >
+      <view class="notice section" >
+        使用相同配置复训，便于比较。
+      </view >
+    </block >
+    <view class="report-tools between" >
+      <button class="link" bindtap="copy">
+        复制完整复盘
+      </button >
+      <button class="link" bindtap="toggleFeedback">
+        反馈点评问题
+      </button>
+    </view >
+    <view wx:if="{{feedbackOpen}}" class="card" >
+      <view class="label">
+        哪一处点评需要改进？
+      </view >
+      <textarea class="field textarea" value="{{feedback}}" maxlength="3000" placeholder="请描述问题，帮助我们改进点评质量" bindinput="inputFeedback" />
+      <button class="secondary retry-button" bindtap="sendFeedback" loading="{{busy}}" disabled="{{busy || !feedback}}" >
+        提交反馈
+      </button>
+    </view >
+    <view class="footer-note">
+      {{report.disclaimer}}
+    </view >
+    <view class="fixed-action" >
+      <button class="primary" bindtap="retrain">
+        再练一次
+        <text>
+          ↗
+        </text>
+      </button>
+    </view >
+  </block >
+</view >

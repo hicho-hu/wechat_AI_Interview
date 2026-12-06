@@ -1,0 +1,89 @@
+<view class="page" >
+  <view class="title resume-title">
+    我的简历
+  </view >
+  <view class="upload-card {{selecting || uploading ? 'busy' : ''}}" bindtap="choose" aria-disabled="{{selecting || uploading}}" >
+    <view class="upload-symbol">
+      <app-icon name="upload" size="50" />
+    </view >
+    <view class="section-title" >
+      {{selecting ? '正在打开聊天文件…' : uploading ? '正在上传与解析…' : '上传简历'}}
+    </view >
+    <view class="sub">
+      微信聊天文件 · PDF / DOCX · 最大 10MB
+    </view >
+    <view class="upload-caption" >
+      请上传可复制文字的文件
+    </view >
+  </view >
+  <view wx:if="{{message}}" class="notice section">
+    {{message}}
+  </view >
+  <view wx:if="{{error || actionError || permissionIssue}}" class="notice error section" >
+    {{permissionIssue ? permissionIssue.message : actionError || error}}
+    <text wx:if="{{permissionIssue.detail}}" class="native-error-detail" selectable>
+      {{permissionIssue.detail}}
+    </text>
+    <button wx:if="{{permissionIssue.actionLabel}}" class="link" bindtap="permissionSettings">
+      {{permissionIssue.actionLabel}}
+    </button>
+    <button wx:if="{{error && !actionError && !permissionIssue}}" class="link" bindtap="refresh">
+      刷新列表
+    </button>
+  </view >
+  <view class="between section section-head" >
+    <view class="section-title">
+      简历库
+    </view >
+    <text class="sub">
+      {{total}} 份简历
+    </text>
+  </view >
+  <view wx:for="{{items}}" wx:key="id" class="card resume-card" >
+    <view class="row gap" >
+      <view class="file-symbol">
+        <app-icon name="file" size="40" />
+      </view >
+      <view class="flex" >
+        <view class="filename">
+          {{item.filename}}
+        </view >
+        <view class="sub">
+          {{item.sizeLabel}} · {{item.dateLabel}}
+        </view>
+      </view >
+    </view >
+    <view class="between resume-actions" >
+      <text class="tag {{item.parse_status === 'FAILED' ? 'warm' : ''}}" >
+        {{item.statusLabel}}
+      </text >
+      <view class="row gap" >
+        <button wx:if="{{item.available}}" class="link" bindtap="preview" data-index="{{index}}" >
+          预览
+        </button >
+        <button wx:if="{{item.parse_status === 'FAILED' && item.task_id}}" class="link" bindtap="retry" data-index="{{index}}" >
+          重试解析
+        </button >
+        <button class="ghost" bindtap="remove" data-index="{{index}}">
+          删除
+        </button>
+      </view >
+    </view >
+    <view wx:if="{{item.error_message}}" class="error-text" >
+      {{item.error_message}}
+    </view >
+  </view >
+  <state-card wx:if="{{!loading && !error && !items.length}}" title="还没有简历" description="上传后可在面试中关联。" />
+  <view wx:if="{{loading}}" class="empty-note">
+    正在读取简历库…
+  </view >
+  <button wx:if="{{hasMore}}" class="ghost" bindtap="onReachBottom">
+    加载更多
+  </button >
+  <view class="footer-note inline-icon resume-privacy" >
+    <app-icon name="lock" size="26" />
+    <text >
+      仅本人可访问 · 可随时删除
+    </text >
+  </view >
+</view >

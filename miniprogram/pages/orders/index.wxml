@@ -1,0 +1,44 @@
+<view class="page" >
+  <view class="title orders-title">
+    我的订单
+  </view >
+  <view wx:if="{{error}}" class="notice error section" bindtap="refresh" >
+    {{error}} · 点击重试
+  </view >
+  <view wx:for="{{items}}" wx:key="id" class="card order-card" >
+    <view class="between" >
+      <view class="section-title">
+        {{item.name}}
+      </view >
+      <text class="tag {{item.status === 'PAID' ? 'dark' : 'warm'}}" >
+        {{item.label}}
+      </text >
+    </view >
+    <view class="order-id">
+      订单号 {{item.id}}
+    </view >
+    <view class="between" >
+      <text class="price">
+        ¥ {{item.price}}
+      </text >
+      <text class="sub">
+        {{item.dateLabel}}
+      </text>
+    </view >
+    <view wx:if="{{development && mockEnabled && (item.status === 'PAID' || item.status === 'CREATED' || item.status === 'PENDING')}}" class="order-action" >
+      <button class="secondary small-button" data-index="{{index}}" bindtap="action" loading="{{busy}}" disabled="{{busy}}" >
+        {{item.status === 'PAID' ? '申请模拟退款' : '模拟支付'}}
+      </button>
+    </view >
+  </view >
+  <state-card wx:if="{{!loading && !items.length && !error}}" title="还没有订单"  />
+  <view wx:if="{{loading}}" class="empty-note">
+    正在读取订单…
+  </view >
+  <button wx:if="{{hasMore}}" class="ghost" bindtap="onReachBottom">
+    加载更多
+  </button >
+  <view wx:if="{{development && mockEnabled}}" class="footer-note" >
+    模拟支付不会产生真实扣款。
+  </view >
+</view >

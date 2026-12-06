@@ -1,0 +1,47 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/setup/index",
+    "pages/session/index",
+    "pages/report/index",
+    "pages/history/index",
+    "pages/profile/index",
+    "pages/login/index",
+    "pages/resumes/index",
+    "pages/membership/index",
+    "pages/orders/index",
+    "pages/settings/index",
+    "pages/policy/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "AI 面试官",
+    "navigationBarBackgroundColor": "#f6f7f3",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f6f7f3",
+    "backgroundTextStyle": "dark"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#8a918c",
+    "selectedColor": "#173f35",
+    "backgroundColor": "#ffffff",
+    "list": [
+      { "pagePath": "pages/home/index", "text": "练习" },
+      { "pagePath": "pages/history/index", "text": "记录" },
+      { "pagePath": "pages/profile/index", "text": "我的" }
+    ]
+  },
+  "usingComponents": {
+    "app-icon": "/components/app-icon/index",
+    "state-card": "/components/state-card/index"
+  },
+  "__usePrivacyCheck__": true,
+  "style": "v2",
+  "networkTimeout": {
+    "request": 120000,
+    "downloadFile": 120000,
+    "uploadFile": 120000
+  },
+  "lazyCodeLoading": "requiredComponents",
+  "sitemapLocation": "sitemap.json"
+}

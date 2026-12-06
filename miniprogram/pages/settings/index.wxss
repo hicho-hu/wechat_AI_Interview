@@ -1,0 +1,33 @@
+.settings-page .section-title {
+  font-size: 29rpx;
+}
+.settings-page .menu-label {
+  font-size: 26rpx;
+}
+.consent-row {
+  font-size: 26rpx;
+  border-bottom: 1rpx solid #eef1e7;
+  padding: 15rpx 0;
+}
+.authorize-button {
+  margin-top: 25rpx;
+  font-size: 26rpx;
+}
+.consent-note {
+  font-size: 21rpx;
+  margin-top: 18rpx;
+}
+.feedback-description {
+  font-size: 23rpx;
+  margin: 18rpx 0 24rpx;
+}
+.url-input {
+  font-size: 25rpx;
+}
+.danger-card .ghost {
+  width: 100%;
+  font-size: 26rpx;
+}
+.danger-card .danger {
+  color: #ac8263;
+}

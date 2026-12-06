@@ -1,0 +1,68 @@
+<view class="page has-action" >
+  <view class="membership-hero" >
+    <view class="crown">
+      <app-icon name="crown" size="64" />
+    </view >
+    <view class="title">
+      练习套餐
+    </view >
+    <view class="balance-pill">
+      当前可用 {{balance}} 次面试
+    </view>
+  </view >
+  <view class="section-head between" >
+    <view class="section-title">
+      选择套餐
+    </view >
+    <button class="link" bindtap="orders">
+      我的订单 ↗
+    </button>
+  </view >
+  <view wx:if="{{loading}}" class="loading-line">
+  </view >
+  <view wx:if="{{error}}" class="notice error" bindtap="load">
+    {{error}}
+  </view >
+  <view wx:for="{{items}}" wx:key="code" class="product {{selected === item.code ? 'chosen' : ''}}" bindtap="select" data-code="{{item.code}}" >
+    <view class="between" >
+      <view class="flex" >
+        <view class="product-title">
+          {{item.name}}
+        </view >
+        <view class="benefits" >
+          <text wx:for="{{item.benefits}}" wx:key="*this" wx:for-item="benefit" >
+            {{benefit}}
+          </text >
+        </view >
+        <view wx:if="{{item.validity_days}}" class="sub" >
+          有效期 {{item.validity_days}} 天
+        </view >
+      </view >
+      <view class="price" >
+        <text class="currency">
+          ¥
+        </text>
+        {{item.price}}
+        <view class="product-check" >
+          {{selected === item.code ? '✓' : '○'}}
+        </view >
+      </view >
+    </view >
+  </view >
+  <view class="notice section" >
+    <view class="label" >
+      {{development && mockEnabled ? '开发模拟购买' : '正式购买暂未开放'}}
+    </view >
+    <text >
+      {{development && mockEnabled ? '不产生真实扣款，可在订单页模拟退款。' : '请稍后再来。'}}
+    </text >
+  </view >
+  <view class="fixed-action" >
+    <button wx:if="{{development && mockEnabled}}" class="primary" bindtap="purchase" disabled="{{busy || !items.length}}" loading="{{busy}}" >
+      模拟购买
+    </button >
+    <button wx:else class="secondary" disabled>
+      正式购买暂未开放
+    </button>
+  </view >
+</view >

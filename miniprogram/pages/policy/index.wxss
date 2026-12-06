@@ -1,0 +1,15 @@
+.policy-title {
+  margin: 25rpx 0;
+}
+.policy-section {
+  margin-top: 38rpx;
+}
+.policy-section .section-title {
+  font-size: 29rpx;
+}
+.policy-text {
+  font-size: 26rpx;
+  line-height: 2;
+  color: #85917c;
+  margin-top: 16rpx;
+}

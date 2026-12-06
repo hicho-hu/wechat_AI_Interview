@@ -1,0 +1,43 @@
+.login-page {
+  padding-top: 70rpx;
+}
+.login-emblem {
+  width: 126rpx;
+  height: 126rpx;
+  border-radius: 36rpx;
+  background: #e6edda;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 42rpx;
+}
+.login-page .title {
+  font-size: 48rpx;
+  margin: 24rpx 0;
+}
+.login-intro {
+  font-size: 26rpx;
+  line-height: 1.9;
+}
+.login-card {
+  margin-top: 52rpx;
+}
+.agreement {
+  margin: 28rpx 0;
+}
+.policy-link {
+  color: #416e3b;
+}
+.login-button {
+  margin-top: 24rpx;
+}
+.dev-button {
+  margin-top: 20rpx;
+}
+.login-card > .ghost {
+  display: flex;
+  margin: 12rpx auto 0;
+}
+.footer-note {
+  font-size: 21rpx;
+}

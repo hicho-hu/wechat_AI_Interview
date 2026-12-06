@@ -1,0 +1,77 @@
+<view class="page tab-page" >
+  <view class="between" >
+    <view class="title">
+      面试记录
+    </view >
+    <view class="count">
+      {{total}}
+      <text>
+        次练习
+      </text>
+    </view>
+  </view >
+  <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="filters" >
+    <view class="filter-row" >
+      <view wx:for="{{filters}}" wx:key="value" class="filter {{filter === item.value ? 'selected' : ''}}" data-value="{{item.value}}" bindtap="select" >
+        {{item.label}}
+      </view >
+    </view >
+  </scroll-view >
+  <state-card wx:if="{{!loggedIn}}" title="登录后查看面试记录" action="去登录" bind:action="login" />
+  <view wx:if="{{error}}" class="notice error" bindtap="refresh" >
+    {{error}} · 点击重试
+  </view >
+  <view wx:for="{{items}}" wx:key="id" class="card record" >
+    <view class="between" data-index="{{index}}" bindtap="open" >
+      <view class="record-symbol" >
+        <app-icon name="{{item.mode === 'VIDEO' ? 'video' : item.mode === 'VOICE' ? 'mic' : 'message'}}" size="38" />
+      </view >
+      <view class="flex" >
+        <view class="record-title">
+          {{item.job_title}}
+        </view >
+        <view class="sub">
+          {{item.dateLabel}}
+        </view>
+      </view >
+      <text class="arrow">
+        ↗
+      </text>
+    </view >
+    <view class="record-tags" >
+      <text class="tag">
+        {{item.modeLabel}}
+      </text >
+      <text class="tag {{item.status === 'COMPLETED' ? 'dark' : 'warm'}}" >
+        {{item.statusLabel}}
+      </text >
+      <text wx:if="{{item.overall_score !== null}}" class="record-score" >
+        {{item.scoreLabel}}
+        <text>
+          分
+        </text>
+      </text >
+    </view >
+    <view class="record-footer between" >
+      <text class="sub" >
+        {{item.config.duration_minutes}} 分钟 · {{item.config.question_count}}
+        道主问题
+      </text >
+      <view class="row gap" >
+        <button class="ghost" catchtap="remove" data-index="{{index}}">
+          删除
+        </button >
+        <button class="link" catchtap="open" data-index="{{index}}">
+          {{item.reportable ? '查看复盘' : item.resumable ? '继续练习' : '查看详情'}} →
+        </button>
+      </view >
+    </view >
+  </view >
+  <state-card wx:if="{{loggedIn && !loading && !error && !items.length}}" title="暂无面试记录" action="开始练习" bind:action="start" />
+  <view wx:if="{{loading}}" class="empty-note">
+    正在读取练习记录…
+  </view >
+  <button wx:elif="{{hasMore}}" class="ghost more" bindtap="onReachBottom">
+    加载更多
+  </button >
+</view >

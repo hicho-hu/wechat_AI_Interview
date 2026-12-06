@@ -1,0 +1,5 @@
+{
+  "navigationBarTitleText": "练习记录",
+  "enablePullDownRefresh": true,
+  "onReachBottomDistance": 150
+}

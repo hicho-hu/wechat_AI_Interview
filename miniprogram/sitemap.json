@@ -1,0 +1,4 @@
+{
+  "desc": "个人面试内容不参与搜索",
+  "rules": [{ "action": "disallow", "page": "*" }]
+}

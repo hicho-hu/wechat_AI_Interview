@@ -1,0 +1,81 @@
+const api = require("../../utils/api.js");
+const ui = require("../../utils/ui.js");
+Page({
+  data: {
+    loggedIn: false,
+    nickname: "",
+    total: 0,
+    completed: 0,
+    credits: 0,
+    recent: [],
+    loading: false,
+    error: "",
+  },
+  onShow() {
+    ui.selectTab(this, 0);
+    this.load();
+  },
+  async onPullDownRefresh() {
+    await this.load();
+    wx.stopPullDownRefresh();
+  },
+  async load() {
+    const current = api.session();
+    this.setData({ loggedIn: !!current });
+    if (!current) {
+      this.setData({
+        total: 0,
+        completed: 0,
+        credits: 0,
+        recent: [],
+        error: "",
+        loading: false,
+      });
+      return;
+    }
+    this.setData({ loading: true, error: "" });
+    try {
+      const [user, history] = await Promise.all([
+        api.request("/users/me"),
+        api.request("/interviews?page_size=100"),
+      ]);
+      this.setData({
+        nickname: user.nickname,
+        total: history.total,
+        completed: history.items.filter((i) => i.status === "COMPLETED").length,
+        credits: user.remaining_interviews,
+        recent: history.items.slice(0, 3).map(ui.interviewView),
+      });
+    } catch (e) {
+      this.setData({ error: e.message });
+    } finally {
+      this.setData({ loading: false });
+    }
+  },
+  start(e) {
+    if (api.ensureLogin())
+      wx.navigateTo({
+        url:
+          "/pages/setup/index?mode=" +
+          (e.currentTarget.dataset.mode || "VOICE"),
+      });
+  },
+  history() {
+    wx.switchTab({ url: "/pages/history/index" });
+  },
+  detail(e) {
+    ui.openInterview(this.data.recent[e.currentTarget.dataset.index]);
+  },
+  login() {
+    wx.navigateTo({ url: "/pages/login/index" });
+  },
+  resumes() {
+    if (api.ensureLogin()) wx.navigateTo({ url: "/pages/resumes/index" });
+  },
+  onShareAppMessage() {
+    return {
+      title: "面试之前，先认真练一次。AI 面试官",
+      path: "/pages/home/index",
+    };
+  },
+});

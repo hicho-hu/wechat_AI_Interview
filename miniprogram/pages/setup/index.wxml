@@ -1,0 +1,376 @@
+<view class="page has-action">
+  <view class="steps" >
+    <view class="step active" >
+      <text class="step-no">
+        01
+      </text>
+      <text>
+        目标岗位
+      </text>
+    </view >
+    <view class="step-line">
+    </view >
+    <view class="step {{step === 2 ? 'active' : ''}}" >
+      <text class="step-no">
+        02
+      </text>
+      <text>
+        练习偏好
+      </text>
+    </view >
+  </view >
+  <block wx:if="{{step === 1}}" >
+    <view class="title setup-title">
+      目标岗位
+    </view >
+    <view class="card section" >
+      <view class="label">
+        目标岗位
+        <text class="required">
+          *
+        </text>
+      </view >
+      <input class="field" placeholder="例如：Java 后端工程师" maxlength="120" value="{{title}}" data-field="title" bindinput="input" disabled="{{busy || pickerOpen}}" />
+      <button class="secondary job-picker-trigger" bindtap="openJobPicker" disabled="{{busy}}">
+        <app-icon name="target" size="30" />
+        <text class="flex">
+          选择岗位，生成 JD
+        </text>
+        <text>
+          ›
+        </text>
+      </button>
+      <view class="label field-label">
+        岗位级别
+      </view >
+      <view class="chips" >
+        <button wx:for="{{levels}}" wx:key="value" class="chip {{seniority === item.value ? 'active' : ''}}" bindtap="select" data-field="seniority" data-value="{{item.value}}" disabled="{{busy}}">
+          {{item.label}}
+        </button>
+      </view >
+      <view class="label field-label" >
+        招聘 JD
+        <text class="optional">
+          选填
+        </text>
+      </view >
+      <textarea wx:if="{{!pickerOpen}}" class="field textarea jd-editor" placeholder="粘贴招聘 JD，或选择岗位自动生成" maxlength="30000" value="{{jd}}" data-field="jd" bindinput="input" cursor-spacing="24" show-confirm-bar="{{false}}" disabled="{{busy}}" />
+      <view wx:else class="field textarea jd-editor">
+      </view>
+      <view class="between jd-footer" >
+        <text class="sub jd-tip">
+          {{jdOrigin === 'SAVED' ? '已使用保存的 JD' : jdOrigin === 'GENERATED' ? '通用 JD · 可编辑' : '留空使用通用岗位能力'}}
+        </text >
+        <text class="sub">
+          {{jd.length}} / 30000
+        </text>
+      </view >
+    </view >
+    <view class="notice section inline-icon" >
+      <app-icon name="lock" size="32" />
+      <text >
+        岗位与简历仅用于面试训练。
+      </text >
+    </view >
+  </block >
+  <block wx:else >
+    <view class="between" >
+      <view >
+        <view class="title setup-title">
+          面试设置
+        </view>
+      </view >
+      <button class="link" bindtap="back">
+        修改岗位
+      </button>
+    </view >
+    <view class="job-summary card" >
+      <view class="between" >
+        <view class="section-title">
+          {{job.job_title}}
+        </view >
+        <text class="tag dark">
+          已解析
+        </text>
+      </view >
+      <button wx:if="{{job.structure.summary || job.structure.skills.length}}" class="link summary" bindtap="toggleJobDetails">
+        {{jobDetailsOpen ? '收起岗位要点' : '查看岗位要点'}}
+      </button>
+      <view wx:if="{{jobDetailsOpen && job.structure.summary}}" class="sub summary" >
+        {{job.structure.summary}}
+      </view >
+      <view wx:if="{{jobDetailsOpen && job.structure.skills.length}}" class="chips summary" >
+        <text class="tag" wx:for="{{job.structure.skills}}" wx:key="*this" >
+          {{item}}
+        </text >
+      </view >
+    </view >
+    <view class="section" >
+      <view class="label">
+        面试模式
+      </view >
+      <view class="mode-options" >
+        <view wx:for="{{modes}}" wx:key="value" class="mode-option {{mode === item.value ? 'chosen' : ''}}" data-field="mode" data-value="{{item.value}}" bindtap="select" >
+          <app-icon name="{{item.icon}}" size="42" />
+          <view class="mode-name" >
+            {{item.name}}
+          </view >
+          <text class="mode-desc">
+            {{item.desc}}
+          </text >
+          <view wx:if="{{item.value === 'VOICE'}}" class="recommended" >
+            推荐
+          </view >
+        </view >
+      </view >
+    </view >
+    <view class="card section" >
+      <view class="label">
+        预计时长
+      </view >
+      <view class="chips" >
+        <button wx:for="{{durations}}" wx:key="*this" class="chip {{duration === item ? 'active' : ''}}" data-field="duration" data-value="{{item}}" bindtap="select" >
+          {{item}} 分钟
+        </button>
+      </view >
+      <view class="label field-label">
+        训练强度
+      </view >
+      <view class="chips" >
+        <button wx:for="{{difficulties}}" wx:key="value" class="chip {{difficulty === item.value ? 'active' : ''}}" data-field="difficulty" data-value="{{item.value}}" bindtap="select" >
+          {{item.label}}
+        </button>
+      </view >
+      <view class="label field-label">
+        面试方向
+      </view >
+      <view class="chips" >
+        <button wx:for="{{types}}" wx:key="value" class="chip {{type === item.value ? 'active' : ''}}" data-field="type" data-value="{{item.value}}" bindtap="select" >
+          {{item.label}}
+        </button>
+      </view >
+      <view class="label field-label" >
+        主问题数
+        <text class="optional">
+          追问不计入
+        </text>
+      </view >
+      <view class="chips" >
+        <button wx:for="{{counts}}" wx:key="*this" class="chip {{count === item ? 'active' : ''}}" data-field="count" data-value="{{item}}" bindtap="select" >
+          {{item}} 题
+        </button>
+      </view >
+      <view class="label field-label">
+        面试语言
+      </view >
+      <view class="chips" >
+        <button class="chip {{language === 'zh-CN' ? 'active' : ''}}" data-field="language" data-value="zh-CN" bindtap="select" >
+          中文
+        </button >
+        <button class="chip {{language === 'en-US' ? 'active' : ''}}" data-field="language" data-value="en-US" bindtap="select" >
+          English
+        </button>
+      </view >
+      <view class="divider">
+      </view >
+      <view class="between" >
+        <view >
+          <view class="label">
+            智能追问
+          </view >
+          <view class="sub">
+            根据回答继续提问
+          </view>
+        </view >
+        <switch checked="{{followUp}}" color="#50764b" bindchange="toggleFollow" disabled="{{busy}}" />
+      </view>
+    </view >
+    <view class="card section" >
+      <view class="between" >
+        <view class="label">
+          关联简历
+        </view >
+        <button class="link" bindtap="resumes">
+          管理简历
+        </button>
+      </view >
+      <picker range="{{resumeNames}}" value="{{resumeIndex}}" bindchange="resume" disabled="{{busy}}">
+        <view class="field between" >
+          <text class="flex">
+            {{resumeNames[resumeIndex]}}
+          </text >
+          <text class="arrow">
+            ⌄
+          </text>
+        </view >
+      </picker >
+      <view class="sub resume-tip" >
+        选填，结合项目经历提问。
+      </view >
+    </view >
+    <view wx:if="{{mode !== 'TEXT'}}" class="check section" bindtap="toggleMedia" >
+      <view class="check-box {{mediaAccepted ? 'checked' : ''}}" >
+        {{mediaAccepted ? '✓' : ''}}
+      </view >
+      <view >
+        同意使用{{mode === 'VIDEO' ? '麦克风与摄像头录制' : '麦克风录音'}}，用于转写和面试分析。
+        <text class="policy-link" catchtap="settings" >
+          权限设置
+        </text >
+      </view >
+    </view >
+    <view class="footer-note" >
+      开始后使用 1 次，准备阶段可取消。
+    </view >
+  </block >
+  <view wx:if="{{error || permissionIssue}}" class="notice error section">
+    {{permissionIssue ? permissionIssue.message : error}}
+    <text wx:if="{{permissionIssue.detail}}" class="native-error-detail" selectable>
+      {{permissionIssue.detail}}
+    </text>
+    <button wx:if="{{permissionIssue.actionLabel}}" class="link" bindtap="settings">
+      {{permissionIssue.actionLabel}}
+    </button>
+  </view >
+  <view wx:if="{{busy}}" class="sub section">
+    {{progress}}
+  </view >
+  <view class="fixed-action" >
+    <button wx:if="{{step === 1}}" class="primary" bindtap="next" loading="{{busy}}" disabled="{{busy}}" >
+      下一步
+      <text>
+        →
+      </text>
+    </button >
+    <button wx:else class="primary" bindtap="start" loading="{{busy}}" disabled="{{busy}}" >
+      准备面试
+      <text>
+        →
+      </text>
+    </button>
+  </view >
+</view>
+<view wx:if="{{pickerOpen}}" class="job-picker-overlay" role="dialog" aria-modal="true" aria-label="选择目标岗位">
+  <view class="job-picker-backdrop" bindtap="closeJobPicker" catchtouchmove="stopTouchMove">
+  </view>
+  <view class="job-picker-panel">
+    <view class="between job-picker-heading">
+      <view class="section-title">
+        选择目标岗位
+      </view>
+      <button class="ghost job-picker-close" bindtap="closeJobPicker" aria-label="关闭岗位选择">
+        ×
+      </button>
+    </view>
+    <input class="field job-picker-search" placeholder="搜索岗位、职能或已保存的 JD" maxlength="120" value="{{pickerSearch}}" bindinput="pickerSearchInput" bindconfirm="pickerSearchConfirm" confirm-type="search" />
+    <view class="row job-picker-filters">
+      <picker class="job-picker-filter" range="{{pickerCategoryNames}}" value="{{pickerCategoryIndex}}" bindchange="pickerCategoryChange">
+        <view class="job-picker-filter-label">
+          一级职能
+        </view>
+        <view class="job-picker-filter-field">
+          <text>
+            {{pickerCategoryNames[pickerCategoryIndex]}}
+          </text>
+          <text>
+            ⌄
+          </text>
+        </view>
+      </picker>
+      <picker class="job-picker-filter" range="{{pickerMiddleNames}}" value="{{pickerMiddleIndex}}" bindchange="pickerMiddleChange">
+        <view class="job-picker-filter-label">
+          二级职能
+        </view>
+        <view class="job-picker-filter-field">
+          <text>
+            {{pickerMiddleNames[pickerMiddleIndex]}}
+          </text>
+          <text>
+            ⌄
+          </text>
+        </view>
+      </picker>
+    </view>
+    <view wx:if="{{pickerSelection.length}}" class="job-picker-selection">
+      <view class="sub">
+        已选 {{pickerSelection.length}} / 3
+      </view>
+      <view class="job-picker-selection-chips">
+        <button wx:for="{{pickerSelection}}" wx:key="code" class="chip job-picker-selected-chip" data-code="{{item.code}}" bindtap="toggleFunction">
+          <text>
+            {{item.name}}
+          </text>
+          <text>
+            ×
+          </text>
+        </button>
+      </view>
+    </view>
+    <scroll-view scroll-y enhanced show-scrollbar="{{false}}" class="job-picker-results" scroll-top="{{pickerScrollTop}}" bindscroll="pickerScrolled" bindscrolltolower="loadMoreFunctions" lower-threshold="120">
+      <view wx:if="{{pickerJobsLoading}}" class="job-picker-message">
+        正在读取我的岗位…
+      </view>
+      <view wx:if="{{pickerJobsError}}" class="notice error job-picker-message">
+        {{pickerJobsError}}
+        <button class="link" bindtap="loadSavedJobs">
+          重试
+        </button>
+      </view>
+      <view wx:if="{{pickerSavedJobs.length}}" class="job-picker-section-title">
+        我的岗位
+        <text class="sub">
+          复用 JD
+        </text>
+      </view>
+      <view wx:for="{{pickerSavedJobs}}" wx:key="id" class="job-picker-option job-picker-saved" bindtap="chooseSavedJob" data-id="{{item.id}}" role="button">
+        <view class="flex">
+          <view class="job-picker-option-name">
+            {{item.title}}
+          </view>
+          <view class="sub job-picker-preview">
+            {{item.preview}}
+          </view>
+        </view>
+        <text class="tag">
+          {{item.level}}
+        </text>
+      </view>
+      <view class="job-picker-section-title">
+        工作职能
+        <text class="sub">
+          {{pickerTotal}} 个岗位
+        </text>
+      </view>
+      <view wx:for="{{pickerRows}}" wx:key="code" class="job-picker-option {{item.selected ? 'chosen' : ''}}" bindtap="toggleFunction" data-code="{{item.code}}" role="button" aria-pressed="{{item.selected}}">
+        <view class="flex">
+          <view class="job-picker-option-name">
+            {{item.name}}
+          </view>
+          <view class="sub job-picker-path">
+            {{item.categoryName}} / {{item.subcategoryName}}
+          </view>
+        </view>
+        <view class="job-picker-check {{item.selected ? 'checked' : ''}}">
+          {{item.selected ? '✓' : ''}}
+        </view>
+      </view>
+      <view wx:if="{{!pickerRows.length && !pickerSavedJobs.length && !pickerJobsLoading}}" class="empty-note">
+        暂无匹配岗位，可自定义。
+      </view>
+      <button wx:if="{{pickerHasMore}}" class="ghost job-picker-more" bindtap="loadMoreFunctions">
+        继续查看 · 已显示 {{pickerRows.length}} / {{pickerTotal}}
+      </button>
+    </scroll-view>
+    <view class="job-picker-footer">
+      <view class="job-picker-source">
+        分类参考{{pickerSource}} · 最多选择 3 个岗位
+      </view>
+      <button class="primary" bindtap="confirmFunctions" disabled="{{!pickerSelection.length || pickerJobsLoading}}">
+        确认选择{{pickerSelection.length ? '（' + pickerSelection.length + '/3）' : ''}}
+      </button>
+      <button class="ghost job-picker-custom" bindtap="useCustomJob">
+        使用自定义岗位
+      </button>
+    </view>
+  </view>
+</view>

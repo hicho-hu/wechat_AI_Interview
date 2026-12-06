@@ -1,0 +1,18 @@
+{
+  "name": "ai-interviewer-wechat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI 面试官原生微信小程序",
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "test": "node --test tests/*.test.cjs",
+    "test:integration": "node scripts/integration.mjs",
+    "test:devtools": "node scripts/devtools.mjs",
+    "test:ui": "node scripts/ui-audit.mjs",
+    "test:setup:live": "node scripts/setup-live.mjs",
+    "sync:jobs": "node scripts/sync-job-catalog.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

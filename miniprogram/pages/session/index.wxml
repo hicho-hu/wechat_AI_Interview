@@ -1,0 +1,219 @@
+<view class="page session-page">
+  <state-card wx:if="{{loading}}" title="正在恢复面试…" loading />
+  <block wx:if="{{interview}}">
+    <view class="between session-heading" >
+      <view class="flex" >
+        <view class="session-job">
+          {{interview.job_title}}
+        </view >
+        <view class="sub" >
+          {{interview.modeLabel}} · {{interview.config.duration_minutes}}
+          分钟
+        </view >
+      </view >
+      <view class="time-box" >
+        <view class="timer mono">
+          {{elapsed}}
+        </view >
+        <text class="sub">
+          {{interview.statusLabel}}
+        </text>
+      </view >
+    </view >
+    <block wx:if="{{interview.status === 'DRAFT' || interview.status === 'PREPARING'}}" >
+      <state-card title="正在准备面试问题…" loading />
+      <button class="ghost" bindtap="cancel" disabled="{{busy}}">
+        取消准备
+      </button>
+    </block >
+    <block wx:elif="{{interview.status === 'FAILED'}}" >
+      <state-card title="准备失败" description="配置已保存，请重试。" action="重新准备" bind:action="retry" />
+      <button class="ghost" bindtap="cancel">
+        取消面试
+      </button>
+    </block >
+    <block wx:elif="{{interview.status === 'CANCELLED'}}" >
+      <state-card title="面试已取消" />
+    </block>
+    <block wx:else>
+      <view class="interviewer" >
+        <view class="ai-avatar">
+          <app-icon name="spark" size="58" />
+        </view >
+        <view >
+          <view class="ai-name">
+            AI 面试官
+          </view >
+          <view class="ai-state" >
+            <view class="status-dot">
+            </view>
+            {{processing ? '正在分析回答…' : '等待作答'}}
+          </view >
+        </view >
+      </view >
+      <view wx:if="{{question}}" class="question-card" >
+        <view class="between" >
+          <text class="eyebrow" >
+            QUESTION {{question.main_index || question.turn_no}}
+          </text >
+          <text class="tag" >
+            {{question.turn_type === 'FOLLOW_UP' ? '深入追问' : question.turn_type === 'CLARIFY' ? '进一步澄清' : '面试提问'}}
+          </text >
+        </view >
+        <view class="question-text prewrap">
+          {{question.question}}
+        </view >
+        <button wx:if="{{question.question_audio.download_url}}" class="question-play" bindtap="playQuestion" >
+          <app-icon name="{{playing ? 'pause' : 'volume'}}" size="30" />
+          <text >
+            {{playing ? '停止播放' : '听面试官提问'}}
+          </text >
+        </button >
+        <view wx:else class="sub">
+          请阅读问题后作答
+        </view>
+      </view >
+      <view wx:if="{{interview.status === 'READY'}}" class="ready-card card" >
+        <view class="section-title">
+          面试已就绪
+        </view >
+        <view class="sub ready-description" >
+          开始后计时，并使用 1 次面试次数。
+        </view >
+        <button class="primary" bindtap="start" loading="{{busy}}" disabled="{{busy}}" >
+          开始面试
+        </button >
+        <button class="ghost" bindtap="cancel" disabled="{{busy}}">
+          取消准备
+        </button>
+      </view >
+      <view wx:elif="{{interview.status === 'PAUSED'}}" class="pause-card card" >
+        <view class="section-title">
+          面试已暂停
+        </view >
+        <view class="sub ready-description" >
+          计时暂停，已提交回答已保存。
+        </view >
+        <button class="primary" bindtap="togglePause" disabled="{{busy}}" loading="{{busy}}" >
+          继续面试
+        </button >
+        <button class="ghost" bindtap="finish" disabled="{{busy}}">
+          结束并生成报告
+        </button>
+      </view >
+      <block wx:elif="{{interview.status === 'IN_PROGRESS'}}">
+        <view wx:if="{{timeExpired}}" class="notice section" >
+          时间已到，请结束面试。
+        </view >
+        <view wx:if="{{processing}}" class="processing-card" >
+          <view class="loading-line">
+          </view >
+          <view class="sub" >
+            {{taskFailed ? '回答已保存，请重试分析。' : '正在处理回答…'}}
+          </view >
+          <button wx:if="{{taskFailed}}" class="secondary" bindtap="retry" disabled="{{busy}}" >
+            重试分析
+          </button>
+        </view >
+        <view wx:else class="answer-area" >
+          <view class="between section-head" >
+            <view class="label answer-label">
+              你的回答
+            </view >
+            <button wx:if="{{interview.mode !== 'TEXT'}}" class="link" bindtap="setInputMode" disabled="{{recording || busy}}" >
+              {{inputMode === 'TEXT' ? '切回录制作答' : '改用文字作答'}}
+            </button>
+          </view >
+          <textarea wx:if="{{inputMode === 'TEXT'}}" class="field answer-text" maxlength="20000" auto-height="{{false}}" value="{{text}}" placeholder="输入你的回答…" bindinput="input" disabled="{{busy || timeExpired}}" />
+          <block wx:else >
+            <camera wx:if="{{inputMode === 'VIDEO' && !media}}" class="camera" device-position="front" flash="off" resolution="medium" bindinitdone="cameraReady" binderror="cameraError" />
+            <video wx:if="{{media.type === 'VIDEO'}}" class="camera" src="{{media.path}}" controls show-center-play-btn />
+            <view wx:if="{{media}}" class="media-preview between" >
+              <view class="inline-icon" >
+                <app-icon name="{{media.type === 'VIDEO' ? 'video' : 'mic'}}" size="36" />
+                <view >
+                  <view class="label answer-label" >
+                    回答已录制 · {{media.label}}
+                  </view >
+                  <text class="sub">
+                    待提交
+                  </text>
+                </view >
+              </view >
+              <view class="row gap" >
+                <button wx:if="{{media.type === 'AUDIO'}}" class="link" bindtap="playAnswer" >
+                  {{playing ? '停止' : '试听'}}
+                </button >
+                <button class="link" bindtap="discardMedia" disabled="{{busy}}" >
+                  重录
+                </button>
+              </view >
+            </view >
+            <view wx:else class="record-zone" >
+              <button class="record-button {{recording ? 'is-recording' : ''}}" bindtap="record" disabled="{{busy || (timeExpired && !recording)}}" >
+                <app-icon name="{{recording ? 'stop' : 'mic'}}" size="55" tone="light" />
+              </button >
+              <view class="record-hint" >
+                {{recording ? '正在录制 ' + recordingTime + ' · 点击结束' : '点击开始' + (inputMode === 'VIDEO' ? '录像' : '录音')}}
+              </view >
+              <text class="sub" >
+                {{inputMode === 'VIDEO' ? '单段最长 2 分钟' : '单段最长 3 分钟'}}
+              </text >
+            </view >
+          </block >
+          <view wx:if="{{inputMode === 'TEXT'}}" class="between answer-foot" >
+            <text class="sub">
+              {{text.length}} / 20000
+            </text >
+          </view >
+          <button class="primary submit-button" bindtap="submit" loading="{{busy}}" disabled="{{busy || recording || timeExpired}}" >
+            {{busy ? '正在提交…' : '提交回答'}}
+            <app-icon name="arrow" size="30" tone="light" />
+          </button >
+        </view>
+        <view class="session-actions" >
+          <button class="ghost" bindtap="togglePause" disabled="{{busy || recording}}" >
+            <app-icon name="pause" size="28" />
+            暂停
+          </button >
+          <text class="sub">
+            剩余 {{remaining}}
+          </text >
+          <button class="ghost" bindtap="finish" disabled="{{busy || recording || (processing && !taskFailed)}}" >
+            结束面试 ↗
+          </button>
+        </view >
+      </block>
+      <view wx:if="{{previous.length}}" class="section" >
+        <button class="link" bindtap="togglePrevious">
+          {{showPrevious ? '收起' : '回看'}}前面的回答 · {{previous.length}} 轮
+        </button >
+        <block wx:if="{{showPrevious}}" >
+          <view wx:for="{{previous}}" wx:key="id" class="previous-card" >
+            <view class="label prewrap">
+              {{item.question}}
+            </view >
+            <view class="sub prewrap">
+              {{item.transcript}}
+            </view>
+          </view >
+        </block >
+      </view >
+    </block>
+  </block>
+  <view wx:if="{{error || permissionIssue}}" class="notice error section" >
+    {{permissionIssue ? permissionIssue.message : error}}
+    <text wx:if="{{permissionIssue.detail}}" class="native-error-detail" selectable>
+      {{permissionIssue.detail}}
+    </text>
+    <button wx:if="{{!permissionIssue}}" class="link" bindtap="refresh">
+      刷新进度
+    </button >
+    <button wx:if="{{permissionIssue.actionLabel}}" class="link" bindtap="settings" >
+      {{permissionIssue.actionLabel}}
+    </button>
+  </view >
+  <view class="footer-note" >
+    离开页面后自动暂停。
+  </view >
+</view>

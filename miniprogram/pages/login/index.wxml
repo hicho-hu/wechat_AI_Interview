@@ -1,0 +1,55 @@
+<view class="page login-page" >
+  <view class="login-emblem">
+    <app-icon name="spark" size="76" />
+  </view >
+  <view class="title">
+    登录 AI 面试官
+  </view >
+  <view class="sub login-intro" >
+    保存练习记录与报告
+  </view >
+  <view class="card login-card" >
+    <view class="label">
+      昵称
+    </view >
+    <input class="field" placeholder="输入昵称（选填）" maxlength="80" value="{{nickname}}" bindinput="input" />
+    <view class="check agreement" bindtap="toggle" >
+      <view class="check-box {{accepted ? 'checked' : ''}}" >
+        {{accepted ? '✓' : ''}}
+      </view >
+      <view >
+        我已阅读并同意
+        <text class="policy-link" catchtap="policy" data-type="terms" >
+          《服务协议》
+        </text >
+        、
+        <text class="policy-link" catchtap="policy" data-type="privacy" >
+          《隐私说明》
+        </text >
+        与
+        <text class="policy-link" catchtap="policy" data-type="ai" >
+          《AI 处理说明》
+        </text >
+        ，授权 AI 分析我提交的岗位、简历和回答。
+      </view >
+    </view >
+    <view wx:if="{{error}}" class="notice error">
+      {{error}}
+    </view >
+    <button class="{{development && wechatUnavailable ? 'secondary' : 'primary'}} login-button" loading="{{loading}}" disabled="{{loading}}" bindtap="login" >
+      {{wechatUnavailable ? '重试微信登录' : '微信一键登录'}}
+    </button >
+    <button wx:if="{{development}}" class="{{wechatUnavailable ? 'primary' : 'secondary'}} dev-button" loading="{{loading}}" disabled="{{loading}}" data-dev="true" bindtap="login" >
+      开发体验登录
+    </button >
+    <view wx:if="{{development}}" class="footer-note" >
+      开发测试账号，与微信账号独立。
+    </view >
+    <button wx:if="{{development}}" class="ghost" bindtap="connection">
+      开发连接设置
+    </button>
+  </view >
+  <view class="footer-note" >
+    面试内容仅用于训练，可在设置中删除。
+  </view >
+</view >

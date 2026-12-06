@@ -1,0 +1,111 @@
+<view class="page settings-page" >
+  <view wx:if="{{error}}" class="notice error" bindtap="load" >
+    {{error}} · 点击重试
+  </view >
+  <view class="card" >
+    <view class="section-title">
+      隐私与数据
+    </view >
+    <view class="menu-row" bindtap="permission" >
+      <view class="menu-label">
+        麦克风与摄像头权限
+      </view >
+      <text class="arrow">
+        ›
+      </text>
+    </view >
+    <view class="menu-row" bindtap="policy" data-type="privacy" >
+      <view class="menu-label">
+        隐私说明
+      </view >
+      <text class="arrow">
+        ›
+      </text>
+    </view >
+    <view class="menu-row" bindtap="policy" data-type="terms" >
+      <view class="menu-label">
+        服务协议
+      </view >
+      <text class="arrow">
+        ›
+      </text>
+    </view >
+    <view class="menu-row" bindtap="policy" data-type="ai" >
+      <view class="menu-label">
+        AI 处理说明
+      </view >
+      <text class="arrow">
+        ›
+      </text>
+    </view >
+    <view class="menu-row" bindtap="exportData" >
+      <view class="menu-label">
+        复制个人数据索引
+      </view >
+      <text class="arrow">
+        ›
+      </text>
+    </view >
+  </view >
+  <view class="card section" >
+    <view class="between" >
+      <view class="section-title">
+        已授予的授权
+      </view >
+      <text class="sub">
+        版本 {{version}}
+      </text>
+    </view >
+    <view class="consent-row between" wx:for="{{consents}}" wx:key="id" >
+      <text>
+        {{consentNames[item.consent_type] || item.consent_type}}
+      </text >
+      <button class="link" bindtap="revoke" data-kind="{{item.consent_type}}" disabled="{{busy}}" >
+        撤销
+      </button>
+    </view >
+    <view wx:if="{{!consents.length}}" class="sub consent-note" >
+      当前没有有效授权。
+    </view >
+    <button class="secondary authorize-button" bindtap="authorize" disabled="{{busy}}" >
+      阅读并授权
+    </button >
+    <view class="sub consent-note" >
+      撤销分析授权不会自动删除已保存的数据。
+    </view >
+  </view >
+  <view class="card section" >
+    <view class="section-title">
+      意见反馈
+    </view >
+    <textarea class="field textarea" placeholder="写下你的建议或遇到的问题…" maxlength="3000" value="{{feedback}}" bindinput="inputFeedback" />
+    <button class="secondary authorize-button" bindtap="sendFeedback" loading="{{busy}}" disabled="{{busy || !feedback}}" >
+      提交反馈
+    </button>
+  </view >
+  <view wx:if="{{development}}" class="card section" >
+    <view class="section-title">
+      开发连接设置
+    </view >
+    <view class="sub feedback-description" >
+      真机调试时填写电脑的局域网地址；手机无法通过 localhost 访问电脑。
+    </view >
+    <input class="field url-input" value="{{baseUrl}}" bindinput="inputUrl" placeholder="http://192.168.1.10:8000" />
+    <button class="secondary authorize-button" bindtap="saveUrl">
+      保存服务地址
+    </button>
+  </view >
+  <view class="card section danger-card" >
+    <button class="ghost" bindtap="logout" disabled="{{busy}}">
+      退出登录
+    </button >
+    <view class="divider">
+    </view >
+    <button class="ghost danger" bindtap="erase" disabled="{{busy}}">
+      申请删除全部个人数据
+    </button>
+  </view >
+  <view class="footer-note">
+    AI 面试官 · v1.0.0
+  </view>
+</view >

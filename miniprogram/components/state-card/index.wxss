@@ -1,0 +1,52 @@
+:host {
+  display: block;
+  width: 100%;
+}
+.state {
+  padding: 80rpx 36rpx;
+  text-align: center;
+  box-sizing: border-box;
+  width: 100%;
+}
+.state-symbol {
+  font-size: 64rpx;
+  color: #4e8067;
+  line-height: 1.5;
+}
+.state-title {
+  font-size: 30rpx;
+  color: #20372b;
+  font-weight: 600;
+  margin: 16rpx 0;
+}
+.state-description {
+  font-size: 25rpx;
+  line-height: 1.8;
+  color: #7d877e;
+  overflow-wrap: anywhere;
+}
+button.state-button {
+  margin: 28rpx auto 0;
+  background: #e7f0e7;
+  color: #2c5d43;
+  font-size: 26rpx;
+  border-radius: 40rpx;
+  width: 260rpx;
+  max-width: 100%;
+  min-height: 80rpx;
+  padding: 20rpx;
+  box-sizing: border-box;
+  line-height: 1.5;
+  font-weight: 500;
+}
+.state-button::after {
+  border: 0;
+}
+.spinning {
+  animation: spin 2s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

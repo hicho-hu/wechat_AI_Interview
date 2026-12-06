@@ -1,0 +1,22 @@
+<view class="page policy-page" >
+  <view class="eyebrow">
+    AI INTERVIEWER · VERSION 1.0
+  </view >
+  <view class="title policy-title">
+    {{policy.title}}
+  </view >
+  <view class="sub">
+    {{policy.subtitle}}
+  </view >
+  <view class="policy-section" wx:for="{{policy.sections}}" wx:key="title" >
+    <view class="section-title">
+      {{index + 1}}. {{item.title}}
+    </view >
+    <view class="policy-text">
+      {{item.text}}
+    </view>
+  </view >
+  <button class="secondary section" bindtap="openPrivacy">
+    查看微信小程序隐私保护指引
+  </button>
+</view >

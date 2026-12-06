@@ -1,0 +1,70 @@
+.resume-title {
+  font-size: 46rpx;
+  margin: 22rpx 0;
+}
+.upload-card {
+  border: 2rpx dashed #b6c7a1;
+  border-radius: 28rpx;
+  background: #edf3e4;
+  padding: 38rpx 22rpx;
+  text-align: center;
+  margin-top: 35rpx;
+}
+.upload-symbol {
+  width: 94rpx;
+  height: 94rpx;
+  background: #dfead0;
+  border-radius: 26rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 22rpx;
+}
+.upload-card .sub {
+  margin-top: 12rpx;
+  font-size: 23rpx;
+}
+.upload-caption {
+  font-size: 20rpx;
+  color: #a0ad90;
+  margin-top: 18rpx;
+}
+.file-symbol {
+  width: 75rpx;
+  height: 86rpx;
+  background: #eff3e7;
+  border-radius: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.filename {
+  font-size: 28rpx;
+  font-weight: 600;
+  word-break: break-all;
+  margin-bottom: 10rpx;
+}
+.resume-card .sub {
+  font-size: 21rpx;
+}
+.resume-actions {
+  border-top: 1rpx solid #eef2e7;
+  padding-top: 16rpx;
+  margin-top: 24rpx;
+  flex-wrap: wrap;
+}
+.resume-actions > .row {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+.resume-actions .ghost {
+  color: #a3af97;
+  font-size: 23rpx;
+}
+.resume-privacy {
+  justify-content: center;
+}
+.upload-card.busy {
+  opacity: 0.65;
+}

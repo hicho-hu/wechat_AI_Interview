@@ -1,0 +1,113 @@
+<view class="page tab-page profile-page" >
+  <view wx:if="{{loggedIn && user}}" class="profile-header row gap" >
+    <image wx:if="{{avatarUrl}}" class="avatar" src="{{avatarUrl}}" mode="aspectFill" />
+    <view wx:else class="avatar">
+      {{initial}}
+    </view >
+    <view class="flex" >
+      <view class="nickname" bindtap="editNickname" >
+        <text class="nickname-text">
+          {{user.nickname}}
+        </text>
+        <app-icon name="edit" size="26" />
+      </view >
+      <view class="sub">
+        UID {{user.uid}}
+      </view>
+    </view >
+    <view class="tag" >
+      {{user.membership.active ? 'VIP 会员' : '普通会员'}}
+    </view >
+  </view >
+  <view wx:else class="profile-header row gap" bindtap="login" >
+    <view class="avatar">
+      <app-icon name="user" size="50" />
+    </view >
+    <view class="flex" >
+      <view class="nickname">
+        点击登录
+      </view >
+      <view class="sub">
+        保存面试记录与报告
+      </view>
+    </view >
+    <text class="arrow">
+      ↗
+    </text>
+  </view >
+  <view wx:if="{{error}}" class="notice error section" bindtap="load" >
+    {{error}} · 点击重试
+  </view >
+  <view class="membership-banner" bindtap="open" data-page="membership" >
+    <view class="between" >
+      <view class="flex">
+        <view class="membership-title">
+          我的权益
+        </view >
+        <view class="sub">
+          面试次数与会员套餐
+        </view>
+      </view >
+      <view class="crown-disc">
+        <app-icon name="crown" size="65" />
+      </view>
+    </view >
+    <view class="banner-link" >
+      <text class="banner-caption">
+        {{user.membership.active ? '会员有效至 ' + expiry : '查看练习套餐'}}
+      </text>
+      <text>
+        ↗
+      </text>
+    </view >
+  </view >
+  <view wx:if="{{loggedIn && user}}" class="card section" >
+    <view class="between" >
+      <view class="section-title">
+        我的练习次数
+      </view >
+      <text class="sub">
+        共 {{user.remaining_interviews}} 次
+      </text>
+    </view >
+    <view class="balances" >
+      <view wx:for="{{balances}}" wx:key="name" class="balance" >
+        <view class="balance-symbol" >
+          <app-icon name="{{item.icon}}" size="32" />
+        </view >
+        <view class="metric-number">
+          {{item.value}}
+        </view >
+        <view class="metric-label">
+          {{item.name}}
+        </view>
+      </view >
+    </view >
+    <view class="universal" >
+      <text>
+        通用次数
+      </text >
+      <text>
+        {{user.universal_interviews}} 次 · 可用于任意面试模式
+      </text>
+    </view >
+  </view >
+  <view class="card section menu-card" >
+    <view wx:for="{{menus}}" wx:key="page" class="menu-row" data-page="{{item.page}}" bindtap="open" >
+      <view class="menu-label" >
+        <app-icon name="{{item.icon}}" size="36" />
+        <view >
+          <view>
+            {{item.name}}
+          </view >
+          <view wx:if="{{item.hint}}" class="menu-hint" >
+            {{item.hint}}
+          </view >
+        </view >
+      </view >
+      <text class="arrow">
+        ›
+      </text>
+    </view >
+  </view >
+</view >

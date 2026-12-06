@@ -1,0 +1,224 @@
+.session-page {
+  padding-top: 20rpx;
+}
+.session-heading {
+  padding-bottom: 28rpx;
+  border-bottom: 1rpx solid #e4eadb;
+}
+.session-job {
+  font-size: 31rpx;
+  font-weight: 650;
+  margin-bottom: 6rpx;
+  overflow-wrap: anywhere;
+}
+.time-box {
+  text-align: right;
+  flex-shrink: 0;
+}
+.timer {
+  font-size: 35rpx;
+  font-weight: 600;
+}
+.time-box .sub {
+  font-size: 21rpx;
+}
+.interviewer {
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+  margin: 38rpx 0 28rpx;
+}
+.ai-avatar {
+  width: 100rpx;
+  height: 100rpx;
+  border-radius: 28rpx;
+  background: #e2ecd5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ai-name {
+  font-size: 29rpx;
+  font-weight: 600;
+}
+.ai-state {
+  display: flex;
+  align-items: center;
+  gap: 9rpx;
+  color: #8c9c80;
+  font-size: 23rpx;
+  margin-top: 8rpx;
+}
+.status-dot {
+  width: 9rpx;
+  height: 9rpx;
+  border-radius: 50%;
+  background: #80a162;
+}
+.question-card {
+  background: #fff;
+  padding: 32rpx;
+  border: 1rpx solid #e6ecde;
+  border-radius: 28rpx;
+  box-shadow: 0 8rpx 35rpx #243e2d04;
+}
+.question-text {
+  font-size: 34rpx;
+  line-height: 1.85;
+  font-weight: 550;
+  margin: 28rpx 0;
+}
+button.question-play {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  color: #658356;
+  background: #f0f5e8;
+  width: auto;
+  max-width: 100%;
+  margin-left: 0;
+  margin-right: 0;
+  padding: 14rpx 20rpx;
+  border-radius: 30rpx;
+  font-size: 23rpx;
+}
+.ready-card,
+.pause-card {
+  margin-top: 32rpx;
+  text-align: center;
+  background: #eef4e4;
+}
+.ready-description {
+  margin: 20rpx 0 30rpx;
+}
+.ready-card .ghost,
+.pause-card .ghost {
+  margin: 20rpx auto 0;
+}
+.answer-area {
+  margin-top: 38rpx;
+}
+.answer-label {
+  margin-bottom: 0;
+}
+.answer-text {
+  height: 300rpx;
+  background: #fff;
+  font-size: 27rpx;
+}
+.answer-foot {
+  margin-top: 12rpx;
+}
+.answer-foot .sub {
+  font-size: 20rpx;
+}
+.submit-button {
+  margin-top: 30rpx;
+}
+.record-zone {
+  text-align: center;
+  border: 2rpx dashed #dce5ce;
+  border-radius: 24rpx;
+  padding: 35rpx 20rpx;
+}
+button.record-button {
+  width: 105rpx;
+  height: 105rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #456941;
+  margin: 0 auto 22rpx;
+  box-shadow: 0 0 0 12rpx #e7eedc;
+}
+.is-recording {
+  background: #b7654d;
+  box-shadow: 0 0 0 12rpx #f4e3d8;
+  animation: pulse 1.5s infinite;
+}
+.record-hint {
+  font-size: 26rpx;
+  color: #5a7250;
+  margin-bottom: 10rpx;
+}
+.record-zone .sub {
+  font-size: 21rpx;
+}
+.camera {
+  width: 100%;
+  height: 400rpx;
+  border-radius: 22rpx;
+  margin-bottom: 22rpx;
+  overflow: hidden;
+}
+.media-preview {
+  border: 1rpx solid #dce7ce;
+  background: #eff5e6;
+  border-radius: 20rpx;
+  padding: 26rpx 20rpx;
+  flex-wrap: wrap;
+}
+.media-preview > .inline-icon {
+  flex: 1 1 300rpx;
+  min-width: 0;
+}
+.media-preview > .row {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+.session-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 26rpx;
+}
+.session-actions .ghost {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  font-size: 24rpx;
+}
+.session-actions .sub {
+  font-size: 20rpx;
+  white-space: nowrap;
+}
+.answer-foot {
+  align-items: flex-start;
+}
+.answer-foot > .sub:first-child {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.answer-foot > .sub:last-child {
+  text-align: right;
+}
+.processing-card {
+  margin-top: 34rpx;
+  background: #f0f4e9;
+  padding: 26rpx;
+  border-radius: 20rpx;
+}
+.processing-card .sub {
+  margin: 22rpx 0;
+}
+.previous-card {
+  padding: 24rpx;
+  background: #fff;
+  border-radius: 20rpx;
+  margin-top: 20rpx;
+}
+.previous-card .label {
+  font-size: 26rpx;
+}
+.previous-card .sub {
+  font-size: 24rpx;
+  line-height: 1.9;
+}
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 20rpx #f4e3d880;
+  }
+}

@@ -1,0 +1,10 @@
+<view class="tab-bar" >
+  <view wx:for="{{items}}" wx:key="path" class="tab {{selected === index ? 'selected' : ''}}" bindtap="switchTab" data-index="{{index}}" role="button" aria-label="{{item.label}}" >
+    <view class="tab-icon" >
+      <app-icon name="{{item.icon}}" size="42" tone="{{selected === index ? 'dark' : 'muted'}}" />
+    </view >
+    <text>
+      {{item.label}}
+    </text>
+  </view >
+</view >
