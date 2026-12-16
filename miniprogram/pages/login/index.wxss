@@ -1,43 +1,131 @@
 .login-page {
-  padding-top: 70rpx;
+  padding-top: 34rpx;
+}
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  font-size: 30rpx;
+  font-weight: 650;
 }
 .login-emblem {
-  width: 126rpx;
-  height: 126rpx;
-  border-radius: 36rpx;
+  width: 70rpx;
+  height: 70rpx;
+  border-radius: 22rpx;
   background: #e6edda;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 42rpx;
+}
+.login-eyebrow {
+  margin-top: 40rpx;
+  color: #7b886e;
+  font-size: 23rpx;
 }
 .login-page .title {
-  font-size: 48rpx;
-  margin: 24rpx 0;
+  font-size: 42rpx;
+  margin: 15rpx 0;
+  line-height: 1.4;
 }
 .login-intro {
-  font-size: 26rpx;
-  line-height: 1.9;
+  font-size: 25rpx;
+  line-height: 1.8;
+}
+.welcome-gift {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  padding: 22rpx;
+  border-radius: 18rpx;
+  background: #ebf0e3;
+  color: #41633a;
+  font-size: 24rpx;
+  margin-top: 28rpx;
+}
+.gift-number {
+  font-weight: 700;
 }
 .login-card {
-  margin-top: 52rpx;
+  margin-top: 24rpx;
+  padding: 28rpx;
 }
-.agreement {
-  margin: 28rpx 0;
+.login-steps {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  color: #929a89;
+  font-size: 24rpx;
+  margin-bottom: 28rpx;
+}
+.login-steps .active {
+  color: #244b36;
+  font-weight: 650;
+}
+.step-line {
+  height: 1rpx;
+  background: #e0e5d9;
+  flex: 1;
 }
 .policy-link {
   color: #416e3b;
 }
-.login-button {
+.agreement {
+  font-size: 23rpx;
+  line-height: 1.9;
+  align-items: flex-start;
+  margin: 24rpx 0;
+}
+.agreement .check-box {
+  flex-shrink: 0;
+  margin-top: 5rpx;
+}
+.code-label {
   margin-top: 24rpx;
 }
-.dev-button {
+.code-row {
+  display: flex;
+  gap: 14rpx;
+  align-items: center;
+}
+.code-input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+}
+.code-button {
+  background: #edf2e7;
+  color: #345a32;
+  min-width: 190rpx;
+  min-height: 86rpx;
+  font-size: 24rpx;
+  padding: 18rpx 14rpx;
+}
+.account-note {
+  font-size: 22rpx;
+  line-height: 1.8;
+  color: #7a8676;
   margin-top: 20rpx;
 }
-.login-card > .ghost {
-  display: flex;
-  margin: 12rpx auto 0;
+.login-button {
+  margin-top: 20rpx;
+}
+.switch-wechat {
+  margin: 22rpx auto 0;
+  font-size: 24rpx;
+}
+.development-actions {
+  border-top: 1rpx solid #edf0e9;
+  padding-top: 20rpx;
+  margin-top: 24rpx;
+}
+.development-actions > .ghost {
+  margin: 16rpx auto 0;
+  font-size: 23rpx;
+}
+.login-notice {
+  font-size: 23rpx;
 }
 .footer-note {
   font-size: 21rpx;
+  line-height: 1.8;
 }

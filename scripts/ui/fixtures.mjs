@@ -36,8 +36,7 @@ const question = {
 const review = {
   turn_id: "ui-turn",
   no: 1,
-  summary:
-    "回答提到了项目背景和优化方法，可以进一步补充你的个人贡献和具体衡量方式。",
+  summary: "回答提到了项目背景和优化方法，可以进一步补充你的个人贡献和具体衡量方式。",
   turn: {
     question: question.question,
     transcript:
@@ -92,9 +91,7 @@ function scenario(name, page, patch = {}, tab = -1) {
 const readyResume = {
   id: "resume",
   filename:
-    "个人简历_高级后端工程师_" +
-    "PythonJavaDistributedSystems".repeat(4) +
-    ".pdf",
+    "个人简历_高级后端工程师_" + "PythonJavaDistributedSystems".repeat(4) + ".pdf",
   sizeLabel: "352 KB",
   dateLabel: "12月6日 10:30",
   parse_status: "READY",
@@ -276,9 +273,33 @@ export const scenarios = [
   ...["all", "search", "selected", "empty", "generated"].map((state) =>
     scenario("setup-picker-" + state, "setup", setupPickerFixture(state)),
   ),
+  scenario("login-phone", "login", {
+    step: "phone",
+    phone: "13800138000",
+    code: "",
+    phoneValid: true,
+    accepted: true,
+    seconds: 60,
+    notice: "验证码已提交发送",
+  }),
+  scenario("login-phone-error", "login", {
+    step: "phone",
+    phone: "13800138000",
+    code: "123456",
+    phoneValid: true,
+    accepted: true,
+    error: "验证码错误，请重试",
+  }),
+  scenario("login-phone-existing", "login", {
+    step: "phone",
+    phone: "13800138000",
+    code: "123456",
+    phoneValid: true,
+    accepted: true,
+    existingPhone: true,
+  }),
   scenario("login-error", "login", {
-    error:
-      "连接失败，无法访问 http://192.168.0.190:8000。请确认手机与电脑网络互通。",
+    error: "连接失败，无法访问 http://192.168.0.190:8000。请确认手机与电脑网络互通。",
   }),
   scenario("login-wechat-unconfigured", "login", {
     wechatUnavailable: true,
@@ -297,8 +318,7 @@ export const scenarios = [
         statusLabel: "解析失败",
         available: false,
         task_id: "task",
-        error_message:
-          "文件无法提取文字，请重新导出为可复制文字的 PDF 后再上传。",
+        error_message: "文件无法提取文字，请重新导出为可复制文字的 PDF 后再上传。",
       },
     ],
   }),
@@ -337,6 +357,7 @@ export const scenarios = [
     ],
   }),
   scenario("settings", "settings", {
+    loggedIn: true,
     development: true,
     baseUrl: "http://192.168.0.190:8000",
     version: "1.0",

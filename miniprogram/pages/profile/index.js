@@ -63,7 +63,7 @@ Page({
     wx.navigateTo({ url: "/pages/login/index" });
   },
   open(e) {
-    if (api.ensureLogin())
+    if (e.currentTarget.dataset.page === "settings" || api.ensureLogin())
       wx.navigateTo({
         url: "/pages/" + e.currentTarget.dataset.page + "/index",
       });

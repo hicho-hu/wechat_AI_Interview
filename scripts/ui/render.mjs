@@ -103,9 +103,8 @@ function renderNode(node, scope, inLoop = false) {
   if (node.tag === "app-icon") return `<app-icon ${attrs}></app-icon>`;
   if (node.tag === "state-card") return `<state-card ${attrs}></state-card>`;
   const tag =
-    { image: "img", camera: "camera-preview", switch: "toggle-switch" }[
-      node.tag
-    ] || node.tag;
+    { image: "img", camera: "camera-preview", switch: "toggle-switch" }[node.tag] ||
+    node.tag;
   if (tag === "input") return `<input ${attrs}>`;
   if (tag === "img") return `<img ${attrs}>`;
   if (tag === "textarea")
@@ -152,15 +151,15 @@ textarea{display:block;resize:none;font:inherit;border:0}scroll-view[scroll-x]{o
 picker{display:block}camera-preview,video{background:#dfe8d7}toggle-switch{display:block;width:48px;height:28px;border-radius:20px;background:#50764b;flex-shrink:0}
 toggle-switch::after{content:'';display:block;width:24px;height:24px;background:#fff;border-radius:50%;margin:2px 0 0 22px}
 `;
-export function renderPage(
-  name,
-  data,
-  { width, safeBottom = 0, tab = -1 } = {},
-) {
+export function renderPage(name, data, { width, safeBottom = 0, tab = -1 } = {}) {
   const components = {
     "app-icon": {
       template: read("components/app-icon/index.wxml"),
       style: css(read("components/app-icon/index.wxss")),
+    },
+    "legal-footer": {
+      template: read("components/legal-footer/index.wxml"),
+      style: css(read("components/legal-footer/index.wxss")),
     },
     "state-card": {
       template: read("components/state-card/index.wxml"),
@@ -199,18 +198,26 @@ export function renderPage(
   `;
   let content = body;
   // State-card scopes are static props; render before mounting shadow roots.
-  content = content.replace(
-    /<state-card\s+([^>]*)><\/state-card>/g,
-    (_, attrs) => {
-      const props = {};
-      for (const m of attrs.matchAll(/([\w-]+)="([^"]*)"/g)) props[m[1]] = m[2];
-      props.loading =
-        /(?:^|\s)loading(?:\s|$)/.test(attrs) || props.loading === "true";
-      const id = "state-" + attached.length;
-      attached.push({ id, html: addComponent("state-card", props) });
-      return `<state-card id="${id}"></state-card>`;
-    },
-  );
+  content = content.replace(/<state-card\s+([^>]*)><\/state-card>/g, (_, attrs) => {
+    const props = {};
+    for (const m of attrs.matchAll(/([\w-]+)="([^"]*)"/g)) props[m[1]] = m[2];
+    props.loading = /(?:^|\s)loading(?:\s|$)/.test(attrs) || props.loading === "true";
+    const id = "state-" + attached.length;
+    attached.push({ id, html: addComponent("state-card", props) });
+    return `<state-card id="${id}"></state-card>`;
+  });
+  content = content.replace(/<legal-footer[^>]*><\/legal-footer>/g, () => {
+    const id = "legal-" + attached.length;
+    const encoded = read("data/legal.js").match(/^const operator = ("[^\n]*");/)[1];
+    attached.push({
+      id,
+      html: addComponent("legal-footer", {
+        operator: JSON.parse(encoded),
+        year: new Date().getFullYear(),
+      }),
+    });
+    return `<legal-footer id="${id}"></legal-footer>`;
+  });
   if (tab >= 0) {
     attached.push({
       id: "tabs",

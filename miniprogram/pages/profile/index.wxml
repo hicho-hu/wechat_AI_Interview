@@ -25,10 +25,10 @@
     </view >
     <view class="flex" >
       <view class="nickname">
-        点击登录
+        微信登录 / 手机号注册
       </view >
       <view class="sub">
-        保存面试记录与报告
+        与Web账号和权益互通
       </view>
     </view >
     <text class="arrow">
@@ -110,4 +110,5 @@
       </text>
     </view >
   </view >
+  <legal-footer />
 </view >

@@ -16,7 +16,7 @@
     </view >
     <view class="menu-row" bindtap="policy" data-type="privacy" >
       <view class="menu-label">
-        隐私说明
+        隐私政策
       </view >
       <text class="arrow">
         ›
@@ -24,7 +24,7 @@
     </view >
     <view class="menu-row" bindtap="policy" data-type="terms" >
       <view class="menu-label">
-        服务协议
+        用户协议
       </view >
       <text class="arrow">
         ›
@@ -38,7 +38,7 @@
         ›
       </text>
     </view >
-    <view class="menu-row" bindtap="exportData" >
+    <view wx:if="{{loggedIn}}" class="menu-row" bindtap="exportData" >
       <view class="menu-label">
         复制个人数据索引
       </view >
@@ -47,14 +47,11 @@
       </text>
     </view >
   </view >
-  <view class="card section" >
+  <view wx:if="{{loggedIn}}" class="card section" >
     <view class="between" >
       <view class="section-title">
         已授予的授权
       </view >
-      <text class="sub">
-        版本 {{version}}
-      </text>
     </view >
     <view class="consent-row between" wx:for="{{consents}}" wx:key="id" >
       <text>
@@ -76,8 +73,9 @@
   </view >
   <view class="card section" >
     <view class="section-title">
-      意见反馈
+      隐私与意见反馈
     </view >
+    <view class="sub">无需登录也可提交；登录后提交会记录本人UID。请勿填写验证码或密码。</view>
     <textarea class="field textarea" placeholder="写下你的建议或遇到的问题…" maxlength="3000" value="{{feedback}}" bindinput="inputFeedback" />
     <button class="secondary authorize-button" bindtap="sendFeedback" loading="{{busy}}" disabled="{{busy || !feedback}}" >
       提交反馈
@@ -95,7 +93,7 @@
       保存服务地址
     </button>
   </view >
-  <view class="card section danger-card" >
+  <view wx:if="{{loggedIn}}" class="card section danger-card" >
     <button class="ghost" bindtap="logout" disabled="{{busy}}">
       退出登录
     </button >
@@ -105,7 +103,5 @@
       申请删除全部个人数据
     </button>
   </view >
-  <view class="footer-note">
-    AI 面试官 · v1.0.0
-  </view>
+  <legal-footer />
 </view >

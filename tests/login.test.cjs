@@ -5,6 +5,9 @@ const { harness } = require("./helpers.cjs");
 test("missing WeChat credentials explain development login without silently changing accounts", async () => {
   const h = harness({
     wx: {
+      getPrivacySetting(options) {
+        options.success({ needAuthorization: false });
+      },
       login(options) {
         options.success({ code: "test-wechat-code" });
       },

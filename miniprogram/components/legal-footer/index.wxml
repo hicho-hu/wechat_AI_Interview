@@ -1,0 +1,8 @@
+<view class="legal-footer"
+  ><view class="legal-links"
+    ><text bindtap="policy" data-type="terms">用户协议</text
+    ><text bindtap="policy" data-type="privacy">隐私政策</text
+    ><text bindtap="policy" data-type="disclaimer">免责声明</text></view
+  ><view>© {{year}} {{operator}}</view
+  ><view>原创软件及页面设计版权归本公司所有，第三方内容权利归原权利人。</view></view
+>

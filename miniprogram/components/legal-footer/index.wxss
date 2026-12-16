@@ -1,0 +1,16 @@
+.legal-footer {
+  margin: 36rpx 0 6rpx;
+  color: #929a8c;
+  font-size: 19rpx;
+  line-height: 1.9;
+  text-align: center;
+}
+.legal-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 26rpx;
+  color: #607858;
+  font-size: 22rpx;
+  margin-bottom: 13rpx;
+}

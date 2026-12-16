@@ -9,18 +9,27 @@ Page({
     error: "",
     busy: false,
     consents: [],
+    loggedIn: false,
+    feedbackCategory: "OTHER",
     feedback: "",
     version: "",
     consentNames: {
-      PRIVACY: "隐私说明",
-      TERMS: "服务协议",
+      PRIVACY: "隐私政策",
+      TERMS: "用户协议",
       AI_PROCESSING: "AI 分析处理",
       MICROPHONE: "录音分析",
       CAMERA: "录像分析",
     },
   },
+  onLoad(options) {
+    if (options && options.feedback === "privacy")
+      this.setData({ feedbackCategory: "PRIVACY" });
+  },
   onShow() {
-    if (api.session()) this.load();
+    const loggedIn = !!api.session();
+    this.setData({ loggedIn });
+    if (loggedIn) this.load();
+    else this.setData({ consents: [], error: "" });
   },
   async load() {
     try {
@@ -43,9 +52,7 @@ Page({
     if (!config.development) return;
     const value = this.data.baseUrl.trim().replace(/\/$/, "");
     if (!/^https?:\/\/[a-zA-Z0-9.\-]+(?::\d{1,5})?$/.test(value)) {
-      api.showError(
-        new Error("请输入完整服务地址，例如 http://192.168.1.10:8000"),
-      );
+      api.showError(new Error("请输入完整服务地址，例如 http://192.168.1.10:8000"));
       return;
     }
     if (value === api.baseUrl()) {
@@ -98,7 +105,7 @@ Page({
     if (
       !(await ui.confirm(
         "同意基本服务授权？",
-        "请先阅读本页提供的服务协议、隐私说明与 AI 处理说明。确认后，将同意当前版本的三项基本授权，以继续岗位与面试分析。",
+        "请先阅读本页提供的用户协议、隐私政策与 AI 处理说明。确认后，将同意当前版本的三项基本授权，以继续岗位与面试分析。",
         "同意并继续",
       ))
     )
@@ -120,10 +127,19 @@ Page({
     if (this.data.busy || !this.data.feedback.trim()) return;
     this.setData({ busy: true });
     try {
-      await api.post("/feedback", {
-        category: "OTHER",
+      const payload = {
+        category: this.data.feedbackCategory,
         content: this.data.feedback.trim(),
+        page_path: "/miniprogram/pages/settings/index",
+      };
+      const fingerprint = JSON.stringify(payload);
+      if (!this.feedbackAttempt || this.feedbackAttempt.fingerprint !== fingerprint)
+        this.feedbackAttempt = { fingerprint, key: "wx-feedback-" + api.nonce() };
+      await api.post("/feedback", payload, {
+        auth: !!api.session(),
+        key: this.feedbackAttempt.key,
       });
+      this.feedbackAttempt = null;
       this.setData({ feedback: "" });
       wx.showToast({ title: "反馈已提交", icon: "success" });
     } catch (e) {

@@ -2,9 +2,16 @@ const config = require("../config/index.js");
 const SESSION_KEY = "interviewer.session";
 function session() {
   const value = wx.getStorageSync(SESSION_KEY);
-  return value && value.expiresAt > Date.now() ? value : null;
+  return value &&
+    typeof value.token === "string" &&
+    value.token &&
+    value.user &&
+    value.expiresAt > Date.now()
+    ? value
+    : null;
 }
 function clearSession() {
+  wx.removeStorageSync("interviewer.wechatPending");
   wx.removeStorageSync(SESSION_KEY);
   wx.getStorageInfoSync()
     .keys.filter((k) => /^interviewer\.(draft|key|answer|active)/.test(k))
@@ -19,6 +26,9 @@ function clearSession() {
     });
 }
 function saveSession(result) {
+  if (!result || !result.access_token || !result.user || !(result.expires_in > 0))
+    throw new Error("登录尚未完成，请先验证手机号");
+  wx.removeStorageSync("interviewer.wechatPending");
   wx.setStorageSync(SESSION_KEY, {
     token: result.access_token,
     user: result.user,
@@ -35,9 +45,7 @@ function baseUrl() {
 }
 function physicalDevice() {
   try {
-    const device = wx.getDeviceInfo
-      ? wx.getDeviceInfo()
-      : wx.getSystemInfoSync();
+    const device = wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync();
     return device.platform === "ios" || device.platform === "android";
   } catch (_) {
     return false;
@@ -51,9 +59,7 @@ function apiUrl(path) {
   if (
     config.development &&
     physicalDevice() &&
-    /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(
-      base,
-    )
+    /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(base)
   )
     throw new Error(
       "真机不能通过 localhost 访问电脑，请在登录页的开发连接设置中填写电脑的局域网地址",
@@ -110,8 +116,7 @@ function request(path, options = {}) {
           resolve(body.data);
           return;
         }
-        if (response.statusCode === 401 && options.auth !== false)
-          clearSession();
+        if (response.statusCode === 401 && options.auth !== false) clearSession();
         reject(
           Object.assign(
             new Error(
@@ -145,9 +150,7 @@ function request(path, options = {}) {
   });
 }
 function nonce() {
-  return (
-    Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12)
-  );
+  return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
 }
 function actionKey(scope, payload = {}) {
   const owner = session();
@@ -156,12 +159,7 @@ function actionKey(scope, payload = {}) {
   for (let i = 0; i < raw.length; i++)
     hash = Math.imul(hash ^ raw.charCodeAt(i), 16777619) >>> 0;
   const storage =
-    "interviewer.key." +
-    (owner ? owner.user.uid : "guest") +
-    "." +
-    scope +
-    "." +
-    hash;
+    "interviewer.key." + (owner ? owner.user.uid : "guest") + "." + scope + "." + hash;
   let key = wx.getStorageSync(storage);
   if (!key) {
     key = "wx-" + nonce();
