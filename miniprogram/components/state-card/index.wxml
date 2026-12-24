@@ -1,14 +1,6 @@
 <view class="state" >
-  <view class="state-symbol {{loading ? 'spinning' : ''}}" >
-    {{loading ? '◌' : '○'}}
-  </view >
-  <view class="state-title">
-    {{title}}
-  </view >
-  <view wx:if="{{description}}" class="state-description">
-    {{description}}
-  </view >
-  <button wx:if="{{action}}" class="state-button" bindtap="act">
-    {{action}}
-  </button>
+  <view class="state-symbol {{loading ? 'spinning' : ''}}" >{{loading ? '◌' : '○'}}</view >
+  <view class="state-title">{{title}}</view >
+  <view wx:if="{{description}}" class="state-description">{{description}}</view >
+  <button wx:if="{{action}}" class="state-button" bindtap="act"><text class="button-label">{{action}}</text></button>
 </view >

@@ -79,6 +79,10 @@ button:active {
 .row > .arrow {
   flex: 0 0 auto;
 }
+.between > .label,
+.row > .label {
+  margin-bottom: 0;
+}
 .flex {
   flex: 1;
   min-width: 0;
@@ -129,7 +133,7 @@ button:active {
 .card + .card {
   margin-top: 20rpx;
 }
-.primary {
+button.primary {
   background: #214d38;
   color: #fff;
   padding: 26rpx 30rpx;
@@ -141,7 +145,7 @@ button:active {
   min-height: 88rpx;
   word-break: break-word;
 }
-.secondary {
+button.secondary {
   background: #eaf0e4;
   color: #31553c;
   padding: 23rpx 28rpx;
@@ -150,7 +154,7 @@ button:active {
   justify-content: center;
   gap: 12rpx;
 }
-.ghost {
+button.ghost {
   background: transparent;
   color: #365f40;
   font-size: 24rpx;
@@ -162,12 +166,12 @@ button:active {
   white-space: nowrap;
   min-height: 64rpx;
 }
-.small-button {
+button.small-button {
   font-size: 24rpx;
   border-radius: 14rpx;
   padding: 15rpx 22rpx;
 }
-.link {
+button.link {
   font-size: 24rpx;
   color: #52794f;
   background: none;
@@ -239,7 +243,7 @@ input.field {
   flex-wrap: wrap;
   gap: 14rpx;
 }
-.chip {
+button.chip {
   background: #fff;
   border: 2rpx solid #e7ecdf;
   border-radius: 14rpx;
@@ -253,7 +257,7 @@ input.field {
   min-height: 72rpx;
   white-space: nowrap;
 }
-.chip.active {
+button.chip.active {
   background: #edf5e3;
   color: #325b30;
   border-color: #76945c;
@@ -349,6 +353,7 @@ input.field {
   align-items: center;
   justify-content: space-between;
   padding: 28rpx 0;
+  gap: 20rpx;
   border-bottom: 1rpx solid #f0f2ec;
 }
 .menu-row:last-child {
@@ -368,6 +373,12 @@ input.field {
 .arrow {
   color: #a6b39b;
   font-size: 35rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30rpx;
+  height: 40rpx;
+  line-height: 1;
 }
 .error-text {
   color: #a16d45;
@@ -443,4 +454,39 @@ input.field {
   line-height: 1.7;
   white-space: pre-wrap;
   word-break: break-all;
+}
+
+.brand-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+button.more {
+  display: flex;
+  width: 100%;
+  margin: 30rpx 0;
+}
+
+/* Explicit text nodes avoid native button and label anonymous-line offsets. */
+button > text {
+  display: block;
+  min-width: 0;
+  line-height: 1.5;
+}
+.button-label {
+  font-size: inherit;
+  white-space: normal;
+}
+.label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.label-text {
+  display: block;
+  min-width: 0;
+  font-size: inherit;
+  line-height: 1.5;
 }

@@ -25,7 +25,7 @@
   color: #7d877e;
   overflow-wrap: anywhere;
 }
-button.state-button {
+.state button.state-button {
   margin: 28rpx auto 0;
   background: #e7f0e7;
   color: #2c5d43;

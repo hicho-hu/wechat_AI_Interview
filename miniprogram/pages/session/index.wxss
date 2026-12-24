@@ -133,7 +133,7 @@ button.record-button {
   margin: 0 auto 22rpx;
   box-shadow: 0 0 0 12rpx #e7eedc;
 }
-.is-recording {
+button.record-button.is-recording {
   background: #b7654d;
   box-shadow: 0 0 0 12rpx #f4e3d8;
   animation: pulse 1.5s infinite;
@@ -170,6 +170,7 @@ button.record-button {
 }
 .session-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12rpx;
@@ -221,4 +222,10 @@ button.record-button {
   50% {
     box-shadow: 0 0 0 20rpx #f4e3d880;
   }
+}
+
+.session-actions > .sub {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
 }

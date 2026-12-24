@@ -1,0 +1,17 @@
+<web-view wx:if="{{ready && !error}}" src="{{src}}" binderror="loadFailed" />
+<view wx:else class="page import-page">
+  <state-card wx:if="{{checking}}" title="正在打开上传页面" loading />
+  <block wx:else>
+    <state-card title="上传页面暂时不可用" description="{{error || '请返回简历库重新进入。'}}" />
+    <button wx:if="{{src}}" class="primary" bindtap="retry"><text class="button-label">重新打开</text></button>
+    <button class="secondary copy-button" bindtap="back"><text class="button-label">返回使用聊天文件上传</text></button>
+    <view wx:if="{{src}}" class="card section">
+      <view class="label"><text class="label-text">也可在浏览器中上传</text></view>
+      <text selectable class="import-link">{{src}}</text>
+      <view wx:if="{{copyHint}}" class="sub import-hint">{{copyHint}}</view>
+      <button class="secondary copy-button" bindtap="copyUrl"><text class="button-label">复制上传链接</text></button>
+    </view>
+    <view wx:if="{{development && src}}" class="notice section">开发调试：请确认电脑与手机网络互通。网页已发布但微信内无法打开时，检查微信公众平台的业务域名配置。</view>
+    <text wx:if="{{development && nativeDetail}}" selectable class="native-error-detail">{{nativeDetail}}</text>
+  </block>
+</view>

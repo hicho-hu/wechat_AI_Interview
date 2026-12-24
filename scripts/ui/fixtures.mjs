@@ -188,6 +188,7 @@ export const scenarios = [
     0,
   ),
   scenario("history-empty", "history", { loggedIn: true }, 1),
+  scenario("history-pagination", "history", { loggedIn: true, hasMore: true, items: [interview], total: 24 }, 1),
   scenario(
     "history-long-title",
     "history",
@@ -333,6 +334,7 @@ export const scenarios = [
     ),
   }),
   scenario("resumes-selecting", "resumes", { loading: false, selecting: true }),
+  scenario("resume-import-error", "resume-import", { src: "https://ai-ms.me/resume-upload?expected_uid=10000001", error: "上传页面暂时无法打开，请重试或复制链接到浏览器中上传。" }),
   scenario("membership", "membership", {
     loading: false,
     items: products,
@@ -383,6 +385,10 @@ export const scenarios = [
     elapsed: "02:30",
     inputMode: "TEXT",
     text: review.turn.transcript,
+  }),
+  scenario("session-recording", "session", {
+    loading: false, interview, question, inputMode: "VOICE", recording: true,
+    recordingTime: "00:12", remaining: "12:30", elapsed: "02:30",
   }),
   scenario("session-record", "session", {
     loading: false,
@@ -453,3 +459,19 @@ export const scenarios = [
     }),
   ),
 ];
+
+scenarios.push(
+  ...["ready","questioning","listening","speaking","processing","paused","closing"].map(phase => scenario("continuous-voice-"+phase,"conversation",{loading:false,phase,phaseLabel:"正在聆听您的回答",interview,question,remaining:"12:30",caption:phase==="speaking"?review.turn.transcript:"",closing:"感谢您参加本次面试，我们将根据本次作答形成完整复盘。"})),
+  scenario("continuous-video","conversation",{loading:false,phase:"speaking",phaseLabel:"正在聆听您的回答",interview:{...interview,mode:"VIDEO"},question,remaining:"12:30",cameraEnabled:true,cameraReady:true,caption:review.turn.transcript}),
+  scenario("share-report-preview","share-create",{scene:"REPORT",snapshot:{title:"我的 AI 面试成绩出炉了，来试试你能拿多少分",nickname:user.nickname,score:88,dimensions:[{name:"技术准确性",score:88}],disclaimer:report.disclaimer}}),
+  scenario("share-help-public","share",{loading:false,snapshot:{scene:"HELP",title:"这道面试题，你会怎么回答？",question:question.question,generalized:true,disclaimer:report.disclaimer}}),
+  scenario("share-challenge","challenge",{loading:false,session:{status:"IN_PROGRESS",max_rounds:3,rounds:[{round_no:1,question:question.question,answer:null}]},current:{round_no:1},text:review.turn.transcript}),
+  scenario("share-growth","growth",{growth:{interviews:18,answers:126,streak:14,first_score:65,latest_score:89}}),
+  scenario("share-library","library",{positions:[{code:"backend",name:"后端开发"},{code:"test",name:"测试工程师"},{code:"ai",name:"人工智能算法"}],position:"test",company:{id:"company",name:"大厂面试题"},companies:[{id:"company",name:"大厂面试题",question_count:500}],questions:[{id:"question",question_text:question.question,masked:false}],total:100})
+);
+
+scenarios.push(scenario("continuous-preparing", "conversation", { loading: false, phase: "preparing", interview: { ...interview, status: "PREPARING" }, question: null }));
+for (const fixture of scenarios.filter(value => value.page === "conversation")) {
+  fixture.data.loadingMask = ["preparing", "processing"].includes(fixture.data.phase);
+  fixture.data.loadingText = fixture.data.phase === "preparing" ? "正在生成面试官首问" : "正在分析回答，生成下一问";
+}

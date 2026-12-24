@@ -92,11 +92,18 @@
   width: 0;
   min-width: 0;
 }
-.code-button {
+button.code-button {
   background: #edf2e7;
   color: #345a32;
-  min-width: 190rpx;
-  min-height: 86rpx;
+  flex: 0 0 190rpx;
+  width: 190rpx;
+  min-width: 0;
+  height: 92rpx;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
   font-size: 24rpx;
   padding: 18rpx 14rpx;
 }
@@ -109,8 +116,9 @@
 .login-button {
   margin-top: 20rpx;
 }
-.switch-wechat {
-  margin: 22rpx auto 0;
+button.switch-wechat {
+  width: 100%;
+  margin: 22rpx 0 0;
   font-size: 24rpx;
 }
 .development-actions {
@@ -118,8 +126,9 @@
   padding-top: 20rpx;
   margin-top: 24rpx;
 }
-.development-actions > .ghost {
-  margin: 16rpx auto 0;
+.development-actions > button.ghost {
+  width: 100%;
+  margin: 16rpx 0 0;
   font-size: 23rpx;
 }
 .login-notice {

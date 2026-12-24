@@ -45,7 +45,7 @@ function interviewView(row) {
 }
 function openInterview(row) {
   wx.navigateTo({
-    url: `/pages/${["COMPLETED", "FINISHING", "REPORT_FAILED"].includes(row.status) ? "report" : "session"}/index?id=${encodeURIComponent(row.id)}`,
+    url: `/pages/${["COMPLETED", "FINISHING", "REPORT_FAILED"].includes(row.status) ? "report" : row.mode === "TEXT" ? "session" : "conversation"}/index?id=${encodeURIComponent(row.id)}`,
   });
 }
 function selectTab(page, index) {

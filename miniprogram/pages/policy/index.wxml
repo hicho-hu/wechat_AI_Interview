@@ -1,5 +1,5 @@
 <view class="page policy-page"
-  ><view class="eyebrow">AI面试官</view
+  ><view class="eyebrow">天天AI面试</view
   ><view class="title policy-title">{{policy.title}}</view
   ><view class="sub policy-summary">{{policy.summary}}</view
   ><view class="notice policy-notice">{{policy.notice}}</view
@@ -16,9 +16,7 @@
     wx:if="{{type === 'privacy' || type === 'ai'}}"
     class="secondary section"
     bindtap="openPrivacy"
-  >
-    查看微信小程序隐私保护指引</button
-  ><button class="ghost contact-company" bindtap="contact">
-    联系运营方 · 隐私与意见反馈</button
+  ><text class="button-label">查看微信小程序隐私保护指引</text></button
+  ><button class="ghost contact-company" bindtap="contact"><text class="button-label">联系运营方 · 隐私与意见反馈</text></button
   ><legal-footer
 /></view>

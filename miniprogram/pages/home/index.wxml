@@ -2,144 +2,67 @@
   <view class="between brand-row" >
     <view class="row gap" >
       <view class="brand-mark" >
-        <app-icon name="spark" size="34" tone="light" />
+        <image class="brand-logo" src="/assets/brand/tiantian-ai-interview.png" mode="aspectFit" aria-label="天天AI面试" />
       </view >
-      <text class="brand-name">
-        AI面试官
-      </text>
+      <text class="brand-name">天天AI面试</text>
     </view >
     <view class="pill" >
       <view class="online-dot">
-      </view>
-      AI 面试陪练
-    </view >
+      </view>AI 面试陪练</view >
   </view >
   <view class="hero">
-    <view class="hero-title" >
-      下一次面试，{{'\n'}}
-      <text>
-        多一点底气。
-      </text>
-    </view >
-    <view class="hero-description" >
-      围绕目标岗位，练习真实面试。
-    </view >
-    <view class="hero-art" >
-      <view class="orbit orbit-one">
-      </view>
-      <view class="orbit orbit-two">
-      </view >
-      <view class="art-dot dot-one">
-      </view>
-      <view class="art-dot dot-two">
-      </view >
-      <view class="mic-disc">
-        <app-icon name="mic" size="72" />
-      </view >
-      <view class="wave-card" >
-        <view class="wave-line short">
-        </view>
-        <view class="wave-line">
-        </view >
-        <view class="wave-line tall">
-        </view>
-        <view class="wave-line">
-        </view >
-        <view class="wave-line short">
-        </view >
-        <view class="wave-line tall">
-        </view>
-        <view class="wave-line">
-        </view >
-        <view class="wave-line short">
-        </view>
-      </view >
+    <view class="hero-title" >下一次面试，{{'\n'}}<text>多一点底气。</text></view >
+    <view class="hero-description" >围绕目标岗位，练习真实面试。</view >
+    <view class="hero-art">
+      <image class="hero-logo" src="/assets/brand/tiantian-ai-interview.png" mode="aspectFit" aria-label="天天AI面试" />
     </view>
-    <button class="primary hero-button" bindtap="start" data-mode="VOICE">
-      <app-icon name="mic" tone="light" size="32" />
-      开始面试
-      <text class="button-arrow" >
-        ↗
-      </text >
-    </button>
+    <button class="primary hero-button" bindtap="start" data-mode="VOICE"><app-icon name="mic" tone="light" size="32" /><text class="button-label">开始面试</text><text class="button-arrow" >↗</text ></button>
   </view>
   <view wx:if="{{loggedIn}}" class="metrics" >
     <view >
-      <view class="metric-number">
-        {{total}}
-      </view >
-      <view class="metric-label">
-        累计练习
-      </view>
+      <view class="metric-number">{{total}}</view >
+      <view class="metric-label">累计练习</view>
     </view >
     <view class="metric-separator">
     </view >
     <view >
-      <view class="metric-number">
-        {{completed}}
-      </view >
-      <view class="metric-label">
-        近期完成
-      </view>
+      <view class="metric-number">{{completed}}</view >
+      <view class="metric-label">近期完成</view>
     </view >
     <view class="metric-separator">
     </view >
     <view >
-      <view class="metric-number">
-        {{credits}}
-      </view >
-      <view class="metric-label">
-        可用次数
-      </view>
+      <view class="metric-number">{{credits}}</view >
+      <view class="metric-label">可用次数</view>
     </view >
   </view >
   <view wx:else class="guest-card between" bindtap="login" >
     <view >
-      <view class="label guest-label">
-        微信登录 / 手机号注册
-      </view >
-      <view class="sub">
-        与Web端共用账号、记录和权益
-      </view>
+      <view class="label guest-label"><text class="label-text">微信登录 / 手机号注册</text></view >
+      <view class="sub">与Web端共用账号、记录和权益</view>
     </view >
-    <view class="arrow">
-      ↗
-    </view>
+    <view class="arrow">↗</view>
   </view >
   <view class="section" >
     <view class="section-head between" >
-      <view class="section-title">
-        选择练习方式
-      </view >
+      <view class="section-title">选择练习方式</view >
     </view >
     <view class="mode-grid" >
       <view class="mode-card" bindtap="start" data-mode="TEXT" >
         <view class="mode-symbol">
           <app-icon name="message" size="38" />
         </view >
-        <view class="mode-title">
-          文字面试
-          <text>
-            ↗
-          </text>
+        <view class="mode-title">文字面试<text>↗</text>
         </view >
-        <view class="sub">
-          整理回答思路
-        </view >
+        <view class="sub">整理回答思路</view >
       </view >
       <view class="mode-card video-card" bindtap="start" data-mode="VIDEO" >
         <view class="mode-symbol">
           <app-icon name="video" size="38" />
         </view >
-        <view class="mode-title">
-          视频模拟
-          <text>
-            ↗
-          </text>
+        <view class="mode-title">视频模拟<text>↗</text>
         </view >
-        <view class="sub">
-          练习镜头表达
-        </view >
+        <view class="sub">练习镜头表达</view >
       </view >
     </view >
   </view >
@@ -147,56 +70,36 @@
     <view class="inline-icon" >
       <app-icon name="file" size="38" />
       <view >
-        <view class="label guest-label">
-          上传简历
-        </view >
-        <view class="sub">
-          结合你的经历提问
-        </view>
+        <view class="label guest-label"><text class="label-text">上传简历</text></view >
+        <view class="sub">结合你的经历提问</view>
       </view >
     </view >
-    <text class="arrow">
-      ›
-    </text>
+    <text class="arrow">›</text>
   </view >
   <view class="section" >
     <view class="section-head between" >
-      <view class="section-title">
-        最近的练习
-      </view >
-      <button class="link" bindtap="history">
-        全部记录 ↗
-      </button>
+      <view class="section-title">最近的练习</view >
+      <button class="link" bindtap="history"><text class="button-label">全部记录 ↗</text></button>
     </view >
     <view wx:if="{{loading}}" class="loading-line">
     </view >
-    <view wx:if="{{error}}" class="notice error" bindtap="load" >
-      {{error}} · 点击重试
-    </view >
+    <view wx:if="{{error}}" class="notice error" bindtap="load" >{{error}} · 点击重试</view >
     <view wx:for="{{recent}}" wx:key="id" class="card history-card" bindtap="detail" data-index="{{index}}" >
       <view class="between" >
         <view class="flex" >
-          <view class="history-title">
-            {{item.job_title}}
-          </view >
-          <view class="sub" >
-            {{item.dateLabel}} · {{item.modeLabel}}
-          </view >
+          <view class="history-title">{{item.job_title}}</view >
+          <view class="sub" >{{item.dateLabel}} · {{item.modeLabel}}</view >
         </view >
-        <text class="tag {{item.status === 'COMPLETED' ? 'dark' : 'warm'}}" >
-          {{item.statusLabel}}
-        </text >
-        <text class="arrow">
-          ›
-        </text>
+        <text class="tag {{item.status === 'COMPLETED' ? 'dark' : 'warm'}}" >{{item.statusLabel}}</text >
+        <text class="arrow">›</text>
       </view >
     </view >
     <view wx:if="{{!loading && !error && !recent.length}}" class="empty-practice" >
       <app-icon name="leaf" size="38" />
-      <text >
-        暂无练习记录
-      </text >
+      <text >暂无练习记录</text >
     </view >
   </view >
   <legal-footer />
+
+<view class="card section"><view class="section-title">和好友一起练习</view><button class="secondary section" bindtap="invite"><text class="button-label">邀请好友免费体验</text></button><button class="secondary section" bindtap="library"><text class="button-label">大厂真题实操</text></button></view>
 </view>

@@ -82,6 +82,10 @@ Page({
   refresh() {
     this.load();
   },
+  chooseLocal() {
+    if (this.data.selecting || this.data.uploading || !api.ensureLogin()) return;
+    wx.navigateTo({ url: "/pages/resume-import/index" });
+  },
   async choose() {
     if (this.data.selecting || this.data.uploading || !api.ensureLogin())
       return;

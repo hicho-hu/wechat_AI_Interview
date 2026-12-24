@@ -1,3 +1,4 @@
+const { copyText } = require("../../utils/clipboard.js");
 const api = require("../../utils/api.js");
 const ui = require("../../utils/ui.js");
 const config = require("../../config/index.js");
@@ -149,11 +150,15 @@ Page({
     }
   },
   async exportData() {
+    let text = "";
     try {
       const result = await api.request("/users/me/data");
-      wx.setClipboardData({ data: JSON.stringify(result, null, 2) });
-    } catch (e) {
-      api.showError(e);
+      text = JSON.stringify(result, null, 2);
+      await copyText(text);
+      this.setData({ copyFallback: "", copyHint: "" });
+    } catch (error) {
+      if (text) this.setData({ copyFallback: text, copyHint: "复制暂不可用，请长按下方文本复制。" });
+      else api.showError(error);
     }
   },
   async erase() {

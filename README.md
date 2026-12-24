@@ -1,4 +1,4 @@
-# AI 面试官 · 微信小程序
+# 天天AI面试 · 微信小程序
 
 根据《AI模拟面试小程序_产品方案与商业分析》实现的原生微信小程序，接入已有 FastAPI 后端。采用 WXML、WXSS 和 JavaScript，运行代码无第三方依赖，不需要构建 npm 包。
 
@@ -154,3 +154,9 @@ npm run test:setup:live
 小程序、后端需发布匹配版本。沿用后端 `WECHAT_APP_ID / WECHAT_APP_SECRET` 及现有 `SMS_*` 配置，前端不存储AppSecret；协议、隐私政策、AI说明和版权统一注明杭州超创慧果智能科技有限公司，正文不显示版本号或更新时间。法律入口在登录页、首页、个人中心和设置中提供；隐私反馈可以免登录提交。
 
 具体接口和主网迁移步骤见后端仓库 `docs/wechat-phone-accounts.md`、`docs/releases/20261215/README.md`，新增SQL为 `docs/sql/update_20261215_wechat_accounts_mysql.sql`。正式发布前填写本项目 `server.js` 中的HTTPS API地址并配置微信平台域名与隐私指引。
+
+## 本地文档上传（2026-12-24）
+
+简历库提供「从本地文件上传」和「从微信聊天文件上传」两个明确入口。本地上传打开 `/resume-upload` 网页，使用系统文件选择器；网页通过手机号登录，并核对小程序传入的账号 UID。登录令牌、微信 code、手机号和文件内容不会放入 URL。上传沿用现有简历接口、格式/大小限制、同名去重与归属鉴权；返回小程序时刷新简历库。
+
+开发网页地址配置在 `server.js` 的 `web.develop`，手机调试须能访问该地址。体验版、正式版网页均使用 `https://ai-ms.me`，需要同步发布 Web 端，并在微信公众平台的「业务域名」添加 `ai-ms.me`（仅配置 request 合法域名不足以打开 web-view）。网页内需使用小程序绑定的手机号登录。无需新增 SQL。

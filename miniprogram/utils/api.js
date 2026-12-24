@@ -193,4 +193,5 @@ module.exports = {
   actionKey,
   baseUrl,
   absoluteUrl,
+  apiUrl,
 };

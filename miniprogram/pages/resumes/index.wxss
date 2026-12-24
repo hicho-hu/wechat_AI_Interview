@@ -68,3 +68,22 @@
 .upload-card.busy {
   opacity: 0.65;
 }
+
+button.chat-upload {
+  margin-top: 20rpx;
+  min-height: 88rpx;
+  font-size: 25rpx;
+}
+.upload-help {
+  margin-top: 18rpx;
+  font-size: 22rpx;
+}
+.resume-card > .row {
+  align-items: flex-start;
+}
+.filename {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}

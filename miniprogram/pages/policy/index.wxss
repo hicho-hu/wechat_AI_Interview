@@ -20,7 +20,9 @@
   color: #687561;
   margin-top: 15rpx;
 }
-.contact-company {
-  margin: 26rpx auto 0;
+button.contact-company {
+  display: flex;
+  width: 100%;
+  margin: 26rpx 0 0;
   font-size: 24rpx;
 }

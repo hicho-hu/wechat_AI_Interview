@@ -1,3 +1,4 @@
+const sharing = require("../../utils/sharing.js");
 const api = require("../../utils/api.js");
 const ui = require("../../utils/ui.js");
 Page({
@@ -74,8 +75,10 @@ Page({
   },
   onShareAppMessage() {
     return {
-      title: "面试之前，先认真练一次。AI 面试官",
+      title: "面试之前，先认真练一次。天天AI面试",
       path: "/pages/home/index",
     };
   },
+  invite() { sharing.create("INVITE"); },
+  library() { if (api.ensureLogin()) wx.navigateTo({ url: "/pages/library/index" }); },
 });

@@ -1,0 +1,5 @@
+.copy-fallback { margin-top: 24rpx; padding: 26rpx; background: #fff; border: 1rpx solid #e4eadc; border-radius: 22rpx; box-sizing: border-box; }
+.copy-title { font-size: 28rpx; font-weight: 600; color: #22372d; }
+.copy-hint { font-size: 23rpx; color: #7b877c; line-height: 1.8; margin: 14rpx 0; }
+.copy-scroll { height: 340rpx; }
+.copy-content { display: block; font-size: 24rpx; line-height: 1.8; white-space: pre-wrap; word-break: break-all; color: #36543c; }

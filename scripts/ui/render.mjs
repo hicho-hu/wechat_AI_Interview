@@ -106,7 +106,17 @@ function renderNode(node, scope, inLoop = false) {
     { image: "img", camera: "camera-preview", switch: "toggle-switch" }[node.tag] ||
     node.tag;
   if (tag === "input") return `<input ${attrs}>`;
-  if (tag === "img") return `<img ${attrs}>`;
+  if (tag === "img") {
+    const source = value(a.src, scope);
+    if (typeof source === "string" && source.startsWith("/assets/")) {
+      const file = resolve(root, "." + source);
+      if (file.startsWith(root + "/assets/")) {
+        const encoded = readFileSync(file).toString("base64");
+        return `<img ${attrs.replace(/src="[^"]*"/, 'src="data:image/png;base64,' + encoded + '"')}>`;
+      }
+    }
+    return `<img ${attrs}>`;
+  }
   if (tag === "textarea")
     return `<textarea ${attrs}>${escape(value(a.value || "", scope))}</textarea>`;
   return `<${tag} ${attrs}>${renderChildren(node.children, scope)}</${tag}>`;
@@ -146,6 +156,8 @@ button{appearance:none;position:relative;display:block;box-sizing:border-box;ove
 /* Defaults found in the installed official WeChat WebView SDK's style:v2. */
 button{border-radius:4px;font-size:17px;font-weight:700;line-height:1.41176471;padding:8px 24px}
 button:not([size=mini]){margin-left:auto;margin-right:auto;width:184px}
+button.wx-button-type-default{width:184px;margin-left:auto;margin-right:auto;color:#06ae56;background-color:#f2f2f2}
+button.wx-button-type-default.wx-button-disabled{color:rgba(0,0,0,.18);background-color:#fafafa}
 input{display:block;height:1.4rem;min-height:1.4rem;overflow:hidden;white-space:nowrap;border:0;font:inherit}
 textarea{display:block;resize:none;font:inherit;border:0}scroll-view[scroll-x]{overflow-x:auto}scroll-view[scroll-y]{overflow-y:auto}
 picker{display:block}camera-preview,video{background:#dfe8d7}toggle-switch{display:block;width:48px;height:28px;border-radius:20px;background:#50764b;flex-shrink:0}
@@ -193,6 +205,7 @@ export function renderPage(name, data, { width, safeBottom = 0, tab = -1 } = {})
     const iconHtml = ${JSON.stringify(components["app-icon"].template)};
     for(const host of document.querySelectorAll('app-icon')) {
       const size=Number(host.getAttribute('size')||24), name=host.getAttribute('name')||'spark', tone=host.getAttribute('tone')||'dark';
+      host.style.display='contents';
       const root=host.attachShadow({mode:'open'});root.innerHTML='<style>'+componentContent['app-icon'].style+'</style><view class="icon icon-'+name+' tone-'+tone+'" style="width:calc('+size+' * var(--rpx));height:calc('+size+' * var(--rpx))"></view>';
     }
   `;
@@ -226,9 +239,15 @@ export function renderPage(name, data, { width, safeBottom = 0, tab = -1 } = {})
     content += '<custom-tab-bar id="tabs"></custom-tab-bar>';
   }
   const mount = `for(const item of ${JSON.stringify(attached)})document.getElementById(item.id).attachShadow({mode:'open'}).innerHTML=item.html;`;
+  const buttonDefaults = `
+    for (const b of [...document.querySelectorAll('button'), ...Array.from(document.querySelectorAll('state-card')).flatMap(h=>Array.from(h.shadowRoot.querySelectorAll('button')))]) {
+      b.classList.add('wx-button-type-default');
+      if (b.disabled) b.classList.add('wx-button-disabled');
+    }
+  `;
   const iconAll = componentScript.replace(
     "document.querySelectorAll('app-icon')",
     "[...document.querySelectorAll('app-icon'),...Array.from(document.querySelectorAll('state-card,custom-tab-bar')).flatMap(h=>Array.from(h.shadowRoot.querySelectorAll('app-icon')))]",
   );
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{--rpx:${width / 750}px;--safe-bottom:${safeBottom}px}${native}${css(read("app.wxss"))}${css(read(`pages/${name}/index.wxss`))}</style></head><body><wx-page>${css(content)}</wx-page><script>(()=>{${mount}${iconAll}})();</script></body></html>`;
+  return `<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>:root{--rpx:${width / 750}px;--safe-bottom:${safeBottom}px}${native}${css(read("app.wxss"))}${css(read(`pages/${name}/index.wxss`))}</style></head><body><wx-page>${css(content)}</wx-page><script>(()=>{${mount}${buttonDefaults}${iconAll}})();</script></body></html>`;
 }

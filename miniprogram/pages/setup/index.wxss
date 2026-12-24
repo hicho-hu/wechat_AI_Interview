@@ -105,7 +105,7 @@
   border-radius: 6rpx;
   font-size: 17rpx;
 }
-.chip {
+button.chip {
   padding: 16rpx 21rpx;
 }
 .resume-tip {
@@ -126,7 +126,7 @@
 .card > .between > .sub {
   flex-shrink: 0;
 }
-.job-picker-trigger {
+button.job-picker-trigger {
   margin-top: 18rpx;
   font-size: 25rpx;
   justify-content: flex-start;

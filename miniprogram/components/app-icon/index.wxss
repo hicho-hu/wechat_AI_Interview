@@ -1,11 +1,3 @@
-:host {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  vertical-align: middle;
-  line-height: 1;
-}
 .icon {
   display: block;
   background-position: center;

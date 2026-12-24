@@ -1,9 +1,9 @@
 {
-  "description": "AI 面试官 · 真实岗位，认真练习",
+  "description": "天天AI面试 · 真实岗位，认真练习",
   "miniprogramRoot": "miniprogram/",
   "compileType": "miniprogram",
-  "appid": "wx35721c08851d1caf",
-  "projectname": "AI面试官",
+  "appid": "wxcf56b54618a7bd96",
+  "projectname": "天天AI面试",
   "libVersion": "3.7.10",
   "setting": {
     "urlCheck": false,

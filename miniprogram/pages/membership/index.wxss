@@ -1,6 +1,6 @@
 .membership-hero {
   text-align: center;
-  padding: 8rpx 0 40rpx;
+  padding: 8rpx 0 28rpx;
 }
 .crown {
   display: flex;
@@ -18,7 +18,7 @@
 }
 .membership-hero .title {
   font-size: 43rpx;
-  margin: 23rpx 0;
+  margin: 16rpx 0;
 }
 .balance-pill {
   display: inline-block;
@@ -27,20 +27,27 @@
   border-radius: 40rpx;
   font-size: 22rpx;
   padding: 11rpx 24rpx;
-  margin-top: 25rpx;
+  margin-top: 12rpx;
 }
 .product {
   background: #fff;
   border: 2rpx solid #e5ebda;
   border-radius: 24rpx;
-  padding: 28rpx;
+  padding: 24rpx;
   margin-top: 20rpx;
 }
 .product.chosen {
   background: #edf4e3;
   border-color: #86a16d;
 }
+.product-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 20rpx;
+}
 .product-title {
+  flex: 1;
+  min-width: 0;
   font-size: 30rpx;
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -58,7 +65,9 @@
   color: #a2ad95;
 }
 .price {
-  font-size: 49rpx;
+  font-size: 44rpx;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: #4b6c3e;
   letter-spacing: -1rpx;
@@ -71,10 +80,31 @@
   margin-right: 5rpx;
 }
 .product-check {
-  font-size: 26rpx;
-  line-height: 35rpx;
-  margin-top: 15rpx;
-  color: #7c9863;
+  flex: 0 0 36rpx;
+  width: 36rpx;
+  height: 36rpx;
+  border: 2rpx solid #becbad;
+  border-radius: 50%;
+  font-size: 24rpx;
+  line-height: 32rpx;
+  text-align: center;
+  margin-top: 4rpx;
+}
+.chosen .product-check {
+  color: #fff;
+  background: #456941;
+  border-color: #456941;
+}
+.product-footer {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20rpx;
+  margin-top: 16rpx;
+}
+.product-footer .sub {
+  flex: 1;
+  min-width: 0;
 }
 .benefit-note {
   margin: 35rpx 0;

@@ -1,4 +1,5 @@
 const api = require("../../utils/api.js");
+const payments = require("../../utils/payments.js");
 const ui = require("../../utils/ui.js");
 const config = require("../../config/index.js");
 function productView(p) {
@@ -18,7 +19,10 @@ Page({
     busy: false,
     items: [],
     selected: "",
+    selectedCanPurchase: true,
     mockEnabled: false,
+    wechatEnabled: false,
+    wechatTest: false,
     development: config.development,
     balance: 0,
   },
@@ -31,11 +35,16 @@ Page({
         api.request("/billing/products"),
         api.request("/billing/entitlements"),
       ]);
+      const items = data.items.map(productView);
+      const selected = items.find((item) => item.code === this.data.selected) || items.find((item) => item.can_purchase !== false) || items[0];
       this.setData({
-        items: data.items.map(productView),
+        items,
         mockEnabled: data.mock_payment_enabled,
+        wechatEnabled: (data.wechat_payment_methods || []).includes("JSAPI"),
+        wechatTest: data.wechat_test_payment === true,
         balance: entitlements.remaining_interviews,
-        selected: this.data.selected || (data.items[0] && data.items[0].code),
+        selected: selected ? selected.code : "",
+        selectedCanPurchase: !!selected && selected.can_purchase !== false,
         error: "",
       });
     } catch (e) {
@@ -45,25 +54,33 @@ Page({
     }
   },
   select(e) {
-    if (!this.data.busy)
-      this.setData({ selected: e.currentTarget.dataset.code });
+    if (!this.data.busy) {
+      const selected = this.data.items.find((item) => item.code === e.currentTarget.dataset.code);
+      this.setData({ selected: e.currentTarget.dataset.code, selectedCanPurchase: !!selected && selected.can_purchase !== false });
+    }
   },
   async purchase() {
-    if (this.data.busy || !this.data.development || !this.data.mockEnabled)
+    if (this.data.busy || !(this.data.wechatEnabled || (this.data.development && this.data.mockEnabled)))
       return;
     const p = this.data.items.find((i) => i.code === this.data.selected);
-    if (!p) return;
+    if (!p || p.can_purchase === false) return;
     if (
       !(await ui.confirm(
-        "模拟购买确认",
-        `将创建“${p.name}”测试订单并发放对应权益，不会产生真实扣款。`,
-        "模拟购买",
+        this.data.wechatEnabled ? "确认购买" : "模拟购买确认",
+        this.data.wechatEnabled ? `购买“${p.name}”，${this.data.wechatTest ? "开发联调实付 ¥0.01" : "金额 ¥" + p.price}。微信支付确认后发放权益，不自动续费。` : `将创建“${p.name}”测试订单并发放对应权益，不会产生真实扣款。`,
+        this.data.wechatEnabled ? "微信支付" : "模拟购买",
       ))
     )
       return;
     this.setData({ busy: true, error: "" });
     try {
       let order = this._pendingOrder;
+      if (order && order.product_code === p.code) {
+        order = await api.request("/billing/orders/" + order.id);
+        if (order.status === "CANCELLED" || order.status === "REFUNDED") {
+          order = null; this._pendingOrder = null; this._purchaseId = null;
+        }
+      }
       if (!order || order.product_code !== p.code) {
         if (!this._purchaseId || this._purchaseCode !== p.code) {
           this._purchaseId = api.nonce();
@@ -80,14 +97,11 @@ Page({
         );
         this._pendingOrder = order;
       }
-      await api.post(
-        "/billing/orders/" + order.id + "/dev-pay",
-        {},
-        { key: api.actionKey("pay-" + order.id) },
-      );
+      const paid = await payments.pay(order, this.data.wechatEnabled, this.data.mockEnabled);
+      if (paid.status !== "PAID") throw new Error("支付结果确认中，请到我的订单查询。");
       this._pendingOrder = null;
       this._purchaseId = null;
-      wx.showToast({ title: "模拟购买成功", icon: "success" });
+      wx.showToast({ title: this.data.wechatEnabled ? "购买成功" : "模拟购买成功", icon: "success" });
       await this.load();
     } catch (e) {
       this.setData({ error: e.message });

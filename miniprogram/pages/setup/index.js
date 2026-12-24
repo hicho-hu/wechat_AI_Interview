@@ -543,7 +543,7 @@ Page({
       });
       if (!this._alive) return;
       wx.removeStorageSync("interviewer.draft.setup");
-      wx.redirectTo({ url: "/pages/session/index?id=" + result.interview_id });
+      wx.redirectTo({ url: "/pages/" + (this.data.mode === "TEXT" ? "session" : "conversation") + "/index?id=" + result.interview_id });
     } catch (e) {
       if (this._alive)
         this.setData({

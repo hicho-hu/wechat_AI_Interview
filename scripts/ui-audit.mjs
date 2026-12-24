@@ -42,6 +42,13 @@ try {
       const measurements = await page.evaluate(() => {
         const errors = [];
         const width = innerWidth;
+        for (const camera of document.querySelectorAll('.camera-preview')) {
+          const rect=camera.getBoundingClientRect();
+          if (rect.width && Math.abs(rect.width/rect.height - 9/16)>.02) errors.push('视频预览没有保持竖屏9:16');
+        }
+        const spinner=document.querySelector('.preparing-spinner');
+        if (spinner && getComputedStyle(spinner).animationName !== 'preparing-spin') errors.push('准备遮罩缺少转圈动画');
+
         if (document.documentElement.scrollWidth > width + 1)
           errors.push(
             "页面横向溢出: " + document.documentElement.scrollWidth + "px",
@@ -94,6 +101,25 @@ try {
           if (rect.right > parent.right + 1 || rect.left < parent.left - 1)
             errors.push("次级按钮溢出父容器: " + button.className);
         }
+        for (const row of document.querySelectorAll(".between,.row")) {
+          const label = [...row.children].find(e => e.classList.contains("label"));
+          const button = [...row.children].find(e => e.tagName === "BUTTON");
+          if (!label || !button) continue;
+          const a=label.getBoundingClientRect(), b=button.getBoundingClientRect();
+          if (Math.abs((a.top+a.bottom-b.top-b.bottom)/2)>1)
+            errors.push("同排标题与按钮未居中: " + row.className);
+        }
+        for (const button of document.querySelectorAll("button.primary:not([disabled])")) {
+          if (getComputedStyle(button).backgroundColor !== "rgb(33, 77, 56)")
+            errors.push("微信默认样式覆盖主按钮颜色");
+        }
+        const recording=document.querySelector("button.record-button.is-recording");
+        if(recording && getComputedStyle(recording).backgroundColor!=="rgb(183, 101, 77)")
+          errors.push("录制状态样式未生效");
+        for(const button of document.querySelectorAll("button.more,button.contact-company")) {
+          const a=button.getBoundingClientRect(), b=button.parentElement.getBoundingClientRect();
+          if(Math.abs(a.left+a.right-b.left-b.right)>2) errors.push("独立操作按钮未居中: "+button.className);
+        }
         const fixed =
           document.querySelector(".fixed-action") ||
           document
@@ -119,6 +145,13 @@ try {
             copy.bottom > art.top
           )
             errors.push("首页说明文字与装饰图区域重叠");
+        }
+        const homeLogo=document.querySelector(".hero-logo");
+        if(homeLogo) {
+          const r=homeLogo.getBoundingClientRect();
+          const c=document.querySelector("button.hero-button").getBoundingClientRect();
+          if(Math.abs(r.width-r.height)>1 || getComputedStyle(homeLogo).transform!=="none") errors.push("首页品牌图未正向等比展示");
+          if(r.bottom>c.top) errors.push("首页品牌图遮挡开始按钮");
         }
         const panel = document.querySelector(".job-picker-panel");
         if (panel) {

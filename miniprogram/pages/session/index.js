@@ -1,3 +1,5 @@
+const { leaveGuard } = require("../../utils/leaveGuard.js");
+const sharing = require("../../utils/sharing.js");
 const api = require("../../utils/api.js");
 const ui = require("../../utils/ui.js");
 const { upload } = require("../../utils/upload.js");
@@ -29,6 +31,7 @@ Page({
   },
   onLoad(options) {
     this._alive = true;
+    this._leaveGuard = leaveGuard();
     this._visible = false;
     this.setData({ id: options.id || "" });
     this._audio = wx.createInnerAudioContext();
@@ -98,6 +101,7 @@ Page({
     }
   },
   onUnload() {
+    this._leaveGuard.set(false);
     this._alive = false;
     this._visible = false;
     clearTimeout(this._pollTimer);
@@ -123,6 +127,16 @@ Page({
         "/interviews/" + encodeURIComponent(this.data.id),
       );
       if (!this._alive) return;
+      if (row.mode !== "TEXT" && !["FINISHING", "COMPLETED", "REPORT_FAILED"].includes(row.status)) {
+        this._visible = false;
+        wx.redirectTo({ url: "/pages/conversation/index?id=" + encodeURIComponent(row.id) });
+        return;
+      }
+      if (row.mode !== "TEXT" && !["FINISHING", "COMPLETED", "REPORT_FAILED"].includes(row.status)) {
+        this._visible = false;
+        wx.redirectTo({ url: "/pages/conversation/index?id=" + encodeURIComponent(row.id) });
+        return;
+      }
       this.apply(row);
       if (["FINISHING", "COMPLETED", "REPORT_FAILED"].includes(row.status)) {
         this._visible = false;
@@ -160,6 +174,7 @@ Page({
     }
   },
   apply(row) {
+    this._leaveGuard.set(row.status === "IN_PROGRESS");
     const question = row.current_question;
     const changed =
       !this.data.question ||
@@ -591,5 +606,13 @@ Page({
     } finally {
       this.setData({ busy: false });
     }
+  },
+  shareQuestion() {
+    const row = this.data.interview, question = this.data.question;
+    if (row && question) sharing.create("CHALLENGE", { interview: row.id, turn: question.id });
+  },
+  askFriend() {
+    const row = this.data.interview, question = this.data.question;
+    if (row && question) sharing.create("HELP", { interview: row.id, turn: question.id });
   },
 });

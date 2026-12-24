@@ -109,6 +109,3 @@
 .record-footer .ghost {
   color: #abb39f;
 }
-.more {
-  margin: 30rpx auto;
-}

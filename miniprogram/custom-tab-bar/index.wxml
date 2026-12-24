@@ -3,8 +3,6 @@
     <view class="tab-icon" >
       <app-icon name="{{item.icon}}" size="42" tone="{{selected === index ? 'dark' : 'muted'}}" />
     </view >
-    <text>
-      {{item.label}}
-    </text>
+    <text>{{item.label}}</text>
   </view >
 </view >

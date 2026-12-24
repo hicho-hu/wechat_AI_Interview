@@ -1,4 +1,5 @@
 const api = require("../../utils/api.js");
+const payments = require("../../utils/payments.js");
 const ui = require("../../utils/ui.js");
 const config = require("../../config/index.js");
 Page({
@@ -11,6 +12,8 @@ Page({
     hasMore: false,
     development: config.development,
     mockEnabled: false,
+    wechatEnabled: false,
+    wechatTest: false,
   },
   onShow() {
     if (api.ensureLogin()) this.load();
@@ -54,6 +57,8 @@ Page({
         page,
         hasMore: items.length < data.total,
         mockEnabled: products.mock_payment_enabled,
+        wechatEnabled: (products.wechat_payment_methods || []).includes("JSAPI"),
+        wechatTest: products.wechat_test_payment === true,
         error: "",
       });
     } catch (e) {
@@ -66,11 +71,35 @@ Page({
   refresh() {
     this.load();
   },
+  async queryPayment(e) {
+    const row = this.data.items[e.currentTarget.dataset.index];
+    if (this.data.busy) return;
+    this.setData({ busy: true });
+    try { const result = await payments.query(row.id); wx.showToast({ title: result.status === "PAID" ? "支付已确认" : "暂未确认付款", icon: "none" }); await this.load(); }
+    catch (error) { api.showError(error); }
+    finally { this.setData({ busy: false }); }
+  },
+  async closePayment(e) {
+    const row = this.data.items[e.currentTarget.dataset.index];
+    if (this.data.busy || !(await ui.confirm("关闭此订单？", "将先核对微信支付结果；已付款订单不会被关闭。", "关闭订单"))) return;
+    this.setData({ busy: true });
+    try { await payments.close(row.id); await this.load(); }
+    catch (error) { api.showError(error); }
+    finally { this.setData({ busy: false }); }
+  },
   async action(e) {
-    if (this.data.busy || !this.data.development || !this.data.mockEnabled)
+    if (this.data.busy)
       return;
     const row = this.data.items[e.currentTarget.dataset.index];
     const refund = row.status === "PAID";
+    if (!refund && this.data.wechatEnabled) {
+      this.setData({ busy: true });
+      try { await payments.pay(row, true, false); wx.showToast({ title: "支付成功", icon: "success" }); }
+      catch (error) { api.showError(error); }
+      finally { this.setData({ busy: false }); await this.load(); }
+      return;
+    }
+    if (!this.data.development || !this.data.mockEnabled || row.payment_channel === "WECHAT") return;
     if (
       !(await ui.confirm(
         refund ? "申请模拟退款？" : "模拟支付订单？",

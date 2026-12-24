@@ -31,3 +31,7 @@
 .danger-card .danger {
   color: #ac8263;
 }
+
+.settings-page textarea.field {
+  margin-top: 20rpx;
+}

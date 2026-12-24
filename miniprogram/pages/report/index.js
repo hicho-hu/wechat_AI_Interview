@@ -1,3 +1,6 @@
+const { copyText } = require("../../utils/clipboard.js");
+const videoQueue = require("../../features/conversation/videoQueue.js");
+const sharing = require("../../utils/sharing.js");
 const api = require("../../utils/api.js");
 const ui = require("../../utils/ui.js");
 const { sameTraining, comparable } = require("../../utils/trend.js");
@@ -38,7 +41,12 @@ Page({
   },
   onShow() {
     this._visible = true;
-    if (api.ensureLogin()) this.load();
+    if (api.ensureLogin()) {
+      this.load();
+      if (this._unwatchVideo) this._unwatchVideo();
+      this._unwatchVideo = videoQueue.watch(videoPending => { if (this._alive && this._visible) this.setData({ videoPending }); });
+      videoQueue.drain().then(result => { if (this._alive) this.setData({ videoPending: result.pending }); }).catch(() => {});
+    }
   },
   onHide() {
     this._visible = false;
@@ -47,6 +55,7 @@ Page({
     this.setData({ playing: "", videoUrl: "" });
   },
   onUnload() {
+    if (this._unwatchVideo) this._unwatchVideo();
     this._alive = false;
     clearTimeout(this._timer);
     this._audio.destroy();
@@ -192,7 +201,13 @@ Page({
   },
   async replay(e) {
     const review = this.data.reviews[e.currentTarget.dataset.index];
-    const asset = review.turn.answer_media;
+    let asset = review.turn.answer_media;
+    if (this.data.interview.mode === "VIDEO") {
+      try {
+        const files = await api.request("/media?interview_id=" + encodeURIComponent(this.data.id) + "&turn_id=" + encodeURIComponent(review.turn_id));
+        asset = files.items.find(item => item.media_type === "VIDEO" && item.status === "READY") || asset;
+      } catch (_) { /* Saved audio remains available while video uploads. */ }
+    }
     if (!asset) return;
     if (this.data.playing === asset.id) {
       this._audio.stop();
@@ -241,11 +256,11 @@ Page({
       this.setData({ busy: false });
     }
   },
-  copy() {
+  async copy() {
     const r = this.data.report;
     if (!r) return;
     const parts = [
-      "AI 面试官 · 面试复盘",
+      "天天AI面试 · 面试复盘",
       this.data.interview.job_title,
       r.disclaimer,
       r.is_mock
@@ -267,6 +282,14 @@ Page({
       "下次练习：",
       ...r.recommendations,
     ];
-    wx.setClipboardData({ data: parts.join("\n\n") });
+    const text = parts.join("\n\n");
+    try { await copyText(text); this.setData({ copyFallback: "", copyHint: "" }); }
+    catch (_) { this.setData({ copyFallback: text, copyHint: "复制暂不可用，请长按下方文本复制。" }); }
+
+  },
+  shareReport() { sharing.create("REPORT", { interview: this.data.id }); },
+  shareChallenge(event) {
+    const review = this.data.reviews[event?.currentTarget?.dataset?.index || 0];
+    if (review) sharing.create("CHALLENGE", { interview: this.data.id, turn: review.turn_id });
   },
 });

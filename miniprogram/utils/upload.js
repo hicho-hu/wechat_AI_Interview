@@ -8,7 +8,7 @@ function readFile(filePath) {
     }),
   );
 }
-async function upload(filePath, metadata, onProgress) {
+async function upload(filePath, metadata, onProgress, options = {}) {
   const bytes = await readFile(filePath);
   const size = bytes.byteLength;
   const limit =
@@ -19,19 +19,25 @@ async function upload(filePath, metadata, onProgress) {
         ? "简历大小需在 10MB 以内"
         : "录制文件需在 32MB 以内，请重新录制",
     );
-  const ticket = await api.post(
+  if (options.ticket) {
+    const current = await api.request("/media/" + options.ticket.asset_id);
+    if (current.status === "READY") return options.ticket;
+  }
+  const ticket = options.ticket || await api.post(
     metadata.media_type === "RESUME"
       ? "/resumes/upload-url"
       : "/media/upload-url",
     { ...metadata, size },
   );
+  if (options.onTicket) options.onTicket(ticket);
+  if (options.onTicket) options.onTicket(ticket);
   if (ticket.method === "EXISTING") return ticket;
   const direct =
-    ticket.method === "OSS_STS"
+    ticket.method === "OSS_STS" || options.ticket || options.ticket
       ? await api.post("/media/" + ticket.asset_id + "/direct-upload-url")
       : ticket;
   await new Promise((resolve, reject) => {
-    wx.request({
+    const task = wx.request({
       url: api.absoluteUrl(direct.upload_url),
       method: "PUT",
       data: bytes,
@@ -47,8 +53,9 @@ async function upload(filePath, metadata, onProgress) {
         reject(new Error("上传中断，请检查网络后重试"));
       },
     });
+    if (options.onRequest) options.onRequest(task);
   });
-  await api.post("/media/" + ticket.asset_id + "/complete");
+  await api.post("/media/" + ticket.asset_id + "/complete", options.complete || {}, { timeout: 90000 });
   return ticket;
 }
 module.exports = { upload, readFile };

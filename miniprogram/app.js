@@ -4,6 +4,7 @@ App({
   onLaunch() {
     wx.onNetworkStatusChange(({ isConnected }) => {
       this.globalData.networkConnected = isConnected;
+      if (isConnected) require("./features/conversation/videoQueue.js").drain().catch(() => {});
     });
   },
 });

@@ -94,6 +94,7 @@ Page({
   },
   async finish(result) {
     api.saveSession(result);
+    require("../../utils/sharing.js").claim().catch(() => {});
     try {
       if (!result.consents_recorded)
         await consent.grant(["PRIVACY", "TERMS", "AI_PROCESSING"]);
@@ -247,6 +248,7 @@ Page({
       agreed: true,
       policy_version: config.policyVersion,
       nickname: this.data.nickname,
+      invite_code: require("../../utils/sharing.js").pending()?.inviteCode || undefined,
     };
     const fingerprint = JSON.stringify(body);
     if (!this.registerAttempt || this.registerAttempt.fingerprint !== fingerprint)

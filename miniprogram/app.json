@@ -11,10 +11,17 @@
     "pages/membership/index",
     "pages/orders/index",
     "pages/settings/index",
-    "pages/policy/index"
+    "pages/policy/index",
+    "pages/resume-import/index",
+    "pages/conversation/index",
+    "pages/share/index",
+    "pages/share-create/index",
+    "pages/challenge/index",
+    "pages/growth/index",
+    "pages/library/index"
   ],
   "window": {
-    "navigationBarTitleText": "AI面试官",
+    "navigationBarTitleText": "天天AI面试",
     "navigationBarBackgroundColor": "#f6f7f3",
     "navigationBarTextStyle": "black",
     "backgroundColor": "#f6f7f3",
@@ -43,7 +50,8 @@
   "usingComponents": {
     "app-icon": "/components/app-icon/index",
     "state-card": "/components/state-card/index",
-    "legal-footer": "/components/legal-footer/index"
+    "legal-footer": "/components/legal-footer/index",
+    "copy-fallback": "/components/copy-fallback/index"
   },
   "__usePrivacyCheck__": true,
   "style": "v2",

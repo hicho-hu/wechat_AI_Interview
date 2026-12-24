@@ -1,0 +1,79 @@
+// Camera frames and microphone have separate owners. Do not start camera.startRecord.
+const shader = (gl, type, source) => {
+  const value = gl.createShader(type); gl.shaderSource(value, source); gl.compileShader(value);
+  if (!gl.getShaderParameter(value, gl.COMPILE_STATUS)) throw new Error("摄像头画面处理不可用");
+  return value;
+};
+class VideoCapture {
+  static supported() { return typeof wx.createOffscreenCanvas === "function" && typeof wx.createMediaRecorder === "function"; }
+  constructor(camera, onError) { this.camera = camera; this.onError = onError; }
+  async start() {
+    if (!VideoCapture.supported() || !this.camera.onCameraFrame) throw new Error("当前微信不支持连续视频采集，请更新微信后重试");
+    this.canvas = wx.createOffscreenCanvas({ type: "webgl", width: 360, height: 640 });
+    const gl = this.gl = this.canvas.getContext("webgl");
+    if (!gl) throw new Error("当前手机无法创建视频画面，请重试或更新微信");
+    const program = gl.createProgram();
+    gl.attachShader(program, shader(gl, gl.VERTEX_SHADER, "attribute vec2 p; varying vec2 uv; void main(){gl_Position=vec4(p,0.,1.);uv=vec2(1.-(p.x+1.)*.5,1.-(p.y+1.)*.5);}"));
+    gl.attachShader(program, shader(gl, gl.FRAGMENT_SHADER, "precision mediump float; varying vec2 uv; uniform sampler2D image; uniform vec2 scale; void main(){vec2 v=(uv-.5)/scale+.5; gl_FragColor=(v.x<0.||v.x>1.||v.y<0.||v.y>1.)?vec4(0.,0.,0.,1.):texture2D(image,v);}"));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("视频画面初始化失败");
+    gl.useProgram(program); this.program = program;
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+    const position = gl.getAttribLocation(program, "p"); gl.enableVertexAttribArray(position); gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    for (const p of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, p, gl.LINEAR);
+    for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE);
+    gl.viewport(0, 0, 360, 640); gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT);
+    this.recorder = wx.createMediaRecorder(this.canvas, { width: 360, height: 640, fps: 15, videoBitsPerSecond: 700, gop: 15, duration: 120 });
+    this.result = new Promise((resolve, reject) => { this.resolve = resolve; this.reject = reject; });
+    // Keep a handled promise even if the native encoder fails before stop().
+    this.result.catch(() => {});
+    this.recorder.on("stop", result => {
+      clearTimeout(this.stopTimer);
+      if (!result.tempFilePath) this.reject(new Error("视频导出失败，回答录音已保留"));
+      else this.resolve({ path: result.tempFilePath, duration: Math.round(result.duration), size: result.fileSize });
+    });
+    await this.recorder.start();
+    this.running = true; this.lastFrame = 0; this.frameCount = 0;
+    this.listener = this.camera.onCameraFrame(frame => {
+      if (!this.running || Date.now() - this.lastFrame < 65 || this.drawing) return;
+      this.lastFrame = Date.now(); this.drawing = true;
+      try {
+        const ratio = frame.width / frame.height, target = 360 / 640, pixels = new Uint8Array(frame.data).slice();
+        const result = this.recorder.requestFrame(() => {
+          try {
+            gl.uniform2f(gl.getUniformLocation(program, "scale"), ratio < target ? ratio / target : 1, ratio < target ? 1 : target / ratio);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, frame.width, frame.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.flush(); this.frameCount++;
+          } catch (_) { this.onError(new Error("视频画面编码失败")); }
+          finally { this.drawing = false; }
+        });
+        if (result?.catch) result.catch(() => { this.drawing = false; this.onError(new Error("视频画面编码失败")); });
+      } catch (_) { this.drawing = false; this.onError(new Error("视频画面采集失败")); }
+    });
+    await new Promise((resolve, reject) => this.listener.start({ success: resolve, fail: reject }));
+    this.lastFrameAt = Date.now();
+    this.watchdog = setInterval(() => {
+      if (this.running && Date.now() - (this.lastFrame || this.lastFrameAt) > 4000) { this.running = false; this.onError(new Error("摄像头画面已中断，面试已暂停，请检查摄像头后继续")); }
+    }, 1500);
+  }
+  async stop() {
+    if (!this.recorder) return null;
+    clearInterval(this.watchdog);
+    this.running = false; if (this.listener) this.listener.stop();
+    this.stopTimer = setTimeout(() => this.reject(new Error("视频保存超时，录音已保留")), 12000);
+    try {
+      await this.recorder.stop();
+      const result = await this.result;
+      if (!this.frameCount) throw new Error("摄像头未返回有效画面，请检查摄像头权限");
+      return result;
+    } finally {
+      clearTimeout(this.stopTimer);
+      const native = this.recorder; this.recorder = null;
+      try { await native.destroy(); } catch (_) {}
+      const extension = this.gl?.getExtension("WEBGL_lose_context"); if (extension) extension.loseContext();
+    }
+  }
+}
+module.exports = { VideoCapture };

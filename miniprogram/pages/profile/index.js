@@ -1,3 +1,4 @@
+const sharing = require("../../utils/sharing.js");
 const api = require("../../utils/api.js");
 const ui = require("../../utils/ui.js");
 Page({
@@ -98,4 +99,6 @@ Page({
   history() {
     wx.switchTab({ url: "/pages/history/index" });
   },
+  shareFriend() { sharing.create("INVITE"); },
+  growth() { if (api.ensureLogin()) wx.navigateTo({ url: "/pages/growth/index" }); },
 });

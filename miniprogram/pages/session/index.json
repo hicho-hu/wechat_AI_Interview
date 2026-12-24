@@ -1,1 +1,5 @@
-{ "navigationBarTitleText": "模拟面试", "disableScroll": false }
+{
+  "navigationBarTitleText": "模拟面试",
+  "disableScroll": false,
+  "disableSwipeBack": true
+}

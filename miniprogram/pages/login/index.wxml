@@ -1,19 +1,18 @@
 <view class="page login-page">
   <view class="login-brand"
-    ><view class="login-emblem"><app-icon name="spark" size="46" /></view
-    ><text>AI面试官</text></view
+    ><view class="login-emblem"><image class="brand-logo" src="/assets/brand/tiantian-ai-interview.png" mode="aspectFit" aria-label="天天AI面试" /></view
+    ><text>天天AI面试</text></view
   >
   <view class="login-eyebrow">每一次练习，都离理想岗位更近</view>
   <view class="title"
     >{{step === 'phone' ? '验证手机号，完成注册' : '准备好，让表达更从容'}}</view
   >
   <view class="sub login-intro"
-    >{{step === 'phone' ? '微信身份已确认，请使用本人手机号继续。' :
-    '围绕你的经历提问，留下有依据的复盘。'}}</view
+    >{{step === 'phone' ? '微信身份已确认，请使用本人手机号继续。' : '围绕你的经历提问，留下有依据的复盘。'}}</view
   >
   <view class="welcome-gift"
     ><app-icon name="spark" size="28" /><text
-      >新用户注册即享 <text class="gift-number">3 次</text> 通用面试权益</text
+      >新用户注册即享<text class="gift-number">3 次</text>通用面试权益</text
     ></view
   >
   <view class="card login-card">
@@ -23,7 +22,7 @@
       ><text class="{{step === 'phone' ? 'active' : ''}}">2 手机号注册</text></view
     >
     <view wx:if="{{step === 'phone'}}" class="phone-fields">
-      <view class="label">手机号</view
+      <view class="label"><text class="label-text">手机号</text></view
       ><input
         class="field"
         type="number"
@@ -33,7 +32,7 @@
         bindinput="inputPhone"
         disabled="{{loading || sending}}"
       />
-      <view class="label code-label">短信验证码</view>
+      <view class="label code-label"><text class="label-text">短信验证码</text></view>
       <view class="code-row"
         ><input
           class="field code-input"
@@ -48,13 +47,10 @@
           bindtap="sendCode"
           disabled="{{sending || loading || seconds > 0 || !phoneValid}}"
           loading="{{sending}}"
-        >
-          {{seconds > 0 ? seconds + '秒后重发' : '获取验证码'}}
-        </button></view
+        ><text class="button-label">{{seconds > 0 ? seconds + '秒后重发' : '获取验证码'}}</text></button></view
       >
       <view class="account-note"
-        >已注册手机号将关联原账号，不重复创建用户。小程序与 Web 共用面试记录和权益，Web
-        可用同手机号验证码登录。</view
+        >已注册手机号将关联原账号，不重复创建用户。小程序与 Web 共用面试记录和权益，Web 可用同手机号验证码登录。</view
       >
     </view>
     <view class="check agreement" bindtap="toggle"
@@ -78,26 +74,20 @@
       loading="{{loading}}"
       disabled="{{loading}}"
       bindtap="login"
-    >
-      {{wechatUnavailable ? '重试微信登录' : '微信一键登录'}}
-    </button>
+    ><text class="button-label">{{wechatUnavailable ? '重试微信登录' : '微信一键登录'}}</text></button>
     <button
       wx:else
       class="primary login-button"
       loading="{{loading}}"
       disabled="{{loading || sending || !phoneValid || code.length !== 6}}"
       bindtap="registerPhone"
-    >
-      {{existingPhone ? '绑定原账号并登录' : '注册并登录'}}
-    </button>
+    ><text class="button-label">{{existingPhone ? '绑定原账号并登录' : '注册并登录'}}</text></button>
     <button
       wx:if="{{step === 'phone'}}"
       class="ghost switch-wechat"
       bindtap="restartWechat"
       disabled="{{loading || sending}}"
-    >
-      重新进行微信授权
-    </button>
+    ><text class="button-label">重新进行微信授权</text></button>
     <view wx:if="{{development && step === 'wechat'}}" class="development-actions"
       ><button
         class="secondary dev-button"
@@ -105,9 +95,8 @@
         disabled="{{loading}}"
         data-dev="true"
         bindtap="login"
-      >
-        开发体验登录</button
-      ><button class="ghost" bindtap="connection">开发连接设置</button></view
+      ><text class="button-label">开发体验登录</text></button
+      ><button class="ghost" bindtap="connection"><text class="button-label">开发连接设置</text></button></view
     >
   </view>
   <view class="footer-note">AI 生成内容仅供求职训练参考，不代表招聘或录用结论。</view
