@@ -3,12 +3,7 @@ class PcmPlayer {
   constructor(onEnded, onError, onStarted = () => {}) {
     this.onStarted = onStarted;
     this.onEnded = onEnded; this.onError = onError; this.nodes = new Set(); this.epoch = 0;
-    this.audio = wx.createInnerAudioContext(); this.audio.obeyMuteSwitch = false;
-    this.audio.onEnded(() => { if (this.mode === "url") this.complete(); });
-    this.audio.onError(() => { if (this.mode === "url") this.fail("语音播放中断，已保留文字问题"); });
-    if (this.audio.onStop) this.audio.onStop(() => { if (this.mode === "url") this.fail("语音通道被中断，正在恢复"); });
-    if (this.audio.onCanplay) this.audio.onCanplay(() => { if (this.mode === "url") this.audio.play(); });
-    if (this.audio.onPlay) this.audio.onPlay(() => { if (this.mode === "url" && !this.started) { this.started = true; this.onStarted(); } });
+    this.audio = null;
   }
   async prepare() {
     if (!this.context && typeof wx.createWebAudioContext === "function") {
@@ -29,13 +24,13 @@ class PcmPlayer {
   watch() { if (!this.watchTimer) this.watchTimer = setInterval(() => this.tick(), 150); }
   tick() {
     if (!this.mode || this.done) return;
-    const now = Date.now(), clock = this.mode === "pcm" ? this.context?.currentTime : this.audio.currentTime;
+    const now = Date.now(), clock = this.mode === "pcm" ? this.context?.currentTime : this.audio?.currentTime;
     if (Number.isFinite(clock) && clock > this.lastClock + 0.01) { this.lastClock = clock; this.lastAdvance = now; }
     if (this.mode === "pcm") {
       if (this.ended && Number.isFinite(clock) && clock >= this.endAt + 0.08) { this.complete(); return; }
       if (this.nodes.size && now - this.lastAdvance > 2200) this.fail("语音通道切换超时，正在恢复播放");
     } else {
-      const duration = this.audio.duration;
+      const duration = this.audio?.duration;
       if (duration > 0 && Number.isFinite(clock) && clock >= duration - 0.03) { this.complete(); return; }
       if (now - this.lastAdvance > 10000 || now - this.startedAt > 150000) this.fail("语音加载较慢，可阅读问题后直接作答");
     }
@@ -67,13 +62,27 @@ class PcmPlayer {
   fail(message) { if (!this.mode || this.done) return; this.lastFailure = this.mode; this.stop(); this.onError(new Error(message)); }
   play(url) {
     this.stop(); this.mode = "url"; this.done = false; this.started = false; this.lastClock = 0; this.lastAdvance = Date.now(); this.startedAt = Date.now();
-    this.audio.src = api.absoluteUrl(url); this.audio.play(); this.watch();
+    // Native stop/error callbacks can arrive after another question starts.
+    // Give each URL an independent context and guard every callback by epoch.
+    const epoch = this.epoch;
+    try {
+      const audio = wx.createInnerAudioContext(); this.audio = audio;
+      const current = () => this.audio === audio && this.epoch === epoch && this.mode === "url" && !this.done;
+      audio.obeyMuteSwitch = false;
+      audio.onEnded(() => { if (current()) this.complete(); });
+      audio.onError(() => { if (current()) this.fail("题目语音播放失败，您可阅读问题后继续作答"); });
+      if (audio.onStop) audio.onStop(() => { if (current()) this.fail("语音通道被中断，正在恢复收音"); });
+      if (audio.onPlay) audio.onPlay(() => { if (current() && !this.started) { this.started = true; this.onStarted(); } });
+      audio.src = api.absoluteUrl(url); audio.play(); this.watch();
+    } catch (_) { this.fail("题目语音暂不可用，您可阅读问题后继续作答"); }
   }
   stop() {
-    this.epoch++; this.ended = false; this.mode = ""; this.done = true; clearTimeout(this.startedTimer); clearInterval(this.watchTimer); this.watchTimer = null; this.audio.stop();
+    this.epoch++; this.ended = false; this.mode = ""; this.done = true; clearTimeout(this.startedTimer); clearInterval(this.watchTimer); this.watchTimer = null;
+    const audio = this.audio; this.audio = null;
+    if (audio) { try { audio.stop(); } catch (_) {} try { audio.destroy(); } catch (_) {} }
     for (const source of this.nodes) { try { source.stop(); source.disconnect(); } catch (_) {} }
     this.nodes.clear(); this.fallbackFrames = false;
   }
-  dispose() { this.stop(); this.audio.destroy(); if (this.context?.close) { const result = this.context.close(); if (result?.catch) result.catch(() => {}); } }
+  dispose() { this.stop(); if (this.context?.close) { const result = this.context.close(); if (result?.catch) result.catch(() => {}); } }
 }
 module.exports = { PcmPlayer };

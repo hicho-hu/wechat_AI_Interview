@@ -23,7 +23,7 @@ class LiveRoom {
       if (this.capture.started) return;
       this.capture.started = true;
       if (!this.active) { this.recorder.stop(); return; }
-      if (!this.capture.monitorQuestion || this.audioDone) this.phase("listening");
+      if (!this.capture.awaitingNext && (!this.capture.monitorQuestion || this.audioDone)) this.phase("listening");
     };
     this.onFrame = event => {
       if (recorderOwner !== this) return;
@@ -33,8 +33,9 @@ class LiveRoom {
       if (c.userSpoken) c.live?.push(event.frameBuffer);
       else while (c.frames.length > 1 && c.bytes - c.frames[0].byteLength >= 16000) c.bytes -= c.frames.shift().byteLength;
       if (!c.stopping) c.gate.push(event.frameBuffer);
-      // A silent microphone never creates a fabricated answer or grows unbounded.
-      if (!c.stopping && c.totalBytes >= 32000 * 25 && !c.userSpoken && this.audioDone) this.restartSilent();
+      // Silent pre-roll is already bounded. Renew only near the native ten-minute
+      // recording limit, so a normal thinking pause cannot reopen the mic mid-answer.
+      if (!c.stopping && c.totalBytes >= 32000 * 480 && !c.userSpoken && this.audioDone) this.restartSilent();
     };
     this.onStop = result => {
       if (recorderOwner !== this) return;
@@ -93,10 +94,13 @@ class LiveRoom {
       this.idleHintShown = true;
       this.update({ idleNotice: "我在聆听，您可以慢慢思考后继续回答。" });
     }
-    if (elapsed >= 30000) this.update({ idleActions: true });
+    if (elapsed >= 30000 && !this.idleActionsShown) {
+      this.idleActionsShown = true;
+      this.update({ idleActions: true });
+    }
   }
   continueThinking() {
-    this.capture?.boundary?.hold(); this.idleSince = Date.now(); this.idleHintShown = false;
+    this.capture?.boundary?.hold(); this.idleSince = Date.now(); this.idleHintShown = false; this.idleActionsShown = false;
     this.update({ idleActions: false, idleNotice: "好的，您可以继续思考和补充。" });
   }
   async skipQuestion() {
@@ -190,12 +194,27 @@ class LiveRoom {
     this.streamAudio = false; this.audioFailedTurn = this.turn?.id; this.update({ notice: error.message });
     if (!this.active || !this.valid()) return;
     if (this.state === "closing") { this.closeReport(); return; }
+    const capture = this.capture;
+    if (this.duplex && capture?.monitorQuestion && !capture.userSpoken && this.turn?.question_audio?.download_url && this.player.lastFailure === "url") {
+      // Some devices advertise voiceChat but interrupt native playback when the
+      // recorder opens. Stop the silent monitor and retry once without overlap.
+      this.duplex = false; this.recoveringAudio = true;
+      this.update({ bargeEnabled: false, notice: "正在调整设备语音通道，播报结束后会自动收音。" });
+      const turnId = this.turn.id;
+      this.stopCapture().then(async stopped => {
+        stopped?.live?.dispose(); await wait(180);
+        if (!this.active || !this.valid() || this.turn?.id !== turnId) return;
+        if (this.bargedTurn === turnId || this.capture?.userSpoken) this.spoken();
+        else this.player.play(this.turn.question_audio.download_url);
+      }).catch(() => { if (this.active && this.valid() && this.turn?.id === turnId) this.spoken(); }).finally(() => { this.recoveringAudio = false; });
+      return;
+    }
     if (this.confirmed && this.turn?.question_audio?.download_url && this.player.lastFailure === "pcm") this.player.play(this.turn.question_audio.download_url);
     else if (this.confirmed) this.spoken();
     else this.audioDone = true;
   }
   spoken() {
-    this.audioDone = true; this.idleSince = Date.now();
+    this.audioDone = true; this.idleSince = Date.now(); this.idleHintShown = false; this.idleActionsShown = false;
     if (!this.capture?.userSpoken) this.unheardPreviousTurnId = null;
     if (!this.active || !this.valid()) return;
     if (this.state === "closing") { this.closeReport(); return; }
@@ -239,7 +258,7 @@ class LiveRoom {
       c.gate = new VoiceGate(() => this.voiceStarted(c), () => this.endSpeech(), {
         maxMs: this.row.mode === "VIDEO" ? 108000 : 168000, onsetMs: duringQuestion ? 256 : 64,
         onVoice: () => { c.boundary.activity(); c.lastVoiceAt = Date.now(); this.idleSince = Date.now(); },
-        onResume: () => { c.boundary.resume(); c.live?.speechStarted(); c.boundaryRequested = false; this.update({ idleActions: false }); },
+        onResume: () => { c.boundary.resume(); c.live?.speechStarted(); c.boundaryRequested = false; this.idleHintShown = false; this.idleActionsShown = false; this.update({ idleActions: false, idleNotice: "" }); },
         onPause: quiet => {
           // The previous SSE may still be committing a provisional turn. Keep
           // recording, and check only after it becomes the current stored turn.
@@ -262,7 +281,7 @@ class LiveRoom {
   voiceStarted(c) {
     if (this.capture !== c || c.stopping || !this.active) return;
     if (this.unheardPreviousTurnId && this.unheardPreviousTurnId !== c.turnId) c.supplementFor = this.unheardPreviousTurnId;
-    c.userSpoken = true; c.gate.elapsed = c.bytes / 32; this.idleHintShown = false; this.update({ idleNotice: "", idleActions: false });
+    c.userSpoken = true; c.gate.elapsed = c.bytes / 32; this.idleHintShown = false; this.idleActionsShown = false; this.update({ idleNotice: "", idleActions: false });
     if (c.monitorQuestion) { this.bargedTurn = c.turnId; this.audioDone = true; this.player.stop(); }
     this.startTranscription(c);
     if (this.row.mode === "VIDEO") {
@@ -447,6 +466,7 @@ class LiveRoom {
       if (this.stopRequested) { this.finishAfterPending().catch(e => this.error(e)); return; }
       const same = current.id === this.turn?.id;
       this.turn = current; this.confirmed = true;
+      if (same && this.recoveringAudio) return;
       if (this.capture?.turnId === current.id && this.capture.userSpoken && !this.capture.stopping) { this.phase("speaking"); return; }
       if (same && this.audioDone && this.capture && !this.capture.monitorQuestion) { this.phase("listening"); return; }
       if (this.bargedTurn === current.id || this.deferredAnswer?.turnId === current.id) {

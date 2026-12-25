@@ -17,7 +17,7 @@ Page({
       this.setData({ statusBarHeight, navBarHeight: menu ? Math.max(44, menu.height + 2 * (menu.top - statusBarHeight)) : 44 });
     } catch (_) {}
     this._room = new LiveRoom(this._id, {
-      update: value => { if (this._alive) { if (value.phase) value.phaseLabel = phases[value.phase] || "连接中"; this.setData(value); this.syncUi(); this.tick(); } },
+      update: value => { if (this._alive) { this.setData({ ...value, ...(value.phase ? { phaseLabel: phases[value.phase] || "连接中" } : {}) }); this.syncUi(); this.renderClock(); } },
       finished: row => { this._leaving = true; this._leaveGuard.set(false); if (this._alive && this._visible) wx.redirectTo({ url: "/pages/report/index?id=" + encodeURIComponent(row.id) }); },
     });
   },
@@ -52,15 +52,23 @@ Page({
   },
   onUnload() { this._leaveGuard.set(false); this._visible = false; this._alive = false; clearInterval(this._clock); clearTimeout(this._cameraTimer); this._room.dispose().catch(() => {}); },
   tick() {
-    if (!this._alive) return;
-    this.syncUi();
+    if (!this._alive || this._ticking) return;
+    this._ticking = true;
+    try {
+      this.syncUi();
+      this._room?.checkIdle();
+      const remaining = this.renderClock(), room = this._room;
+      if (remaining != null && remaining <= 0 && room.active && !room.timeExpired) { room.timeExpired = true; room.finish().catch(e => { if (this._alive) { this.setData({ error: e.message }); this.syncUi(); } }); }
+    } finally { this._ticking = false; }
+  },
+  renderClock() {
+    if (!this._alive) return null;
     const room = this._room, row = room?.row;
-    room?.checkIdle();
     if (!row?.config) return;
     const elapsed = (row.elapsed_seconds || 0) + (row.status === "IN_PROGRESS" ? (Date.now() - room.synced) / 1000 : 0);
     const remaining = row.config.duration_minutes * 60 - elapsed;
     const value = ui.clock(remaining); if (value !== this.data.remaining) this.setData({ remaining: value });
-    if (remaining <= 0 && room.active && !room.timeExpired) { room.timeExpired = true; room.finish().catch(e => { if (this._alive) { this.setData({ error: e.message }); this.syncUi(); } }); }
+    return remaining;
   },
   async start() {
     if (this.data.busy || this.data.loadingMask) return;
