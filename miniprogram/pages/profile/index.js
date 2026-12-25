@@ -1,12 +1,14 @@
 const sharing = require("../../utils/sharing.js");
 const api = require("../../utils/api.js");
 const ui = require("../../utils/ui.js");
+const { membershipView } = require("../../utils/membership.js");
 Page({
   data: {
     loggedIn: false,
     user: null,
     avatarUrl: "",
     initial: "你",
+    isVip: false, vipExpiry: "", membershipLabel: "普通用户",
     error: "",
     expiry: "",
     balances: [],
@@ -39,7 +41,7 @@ Page({
     const loggedIn = !!api.session();
     this.setData({ loggedIn, error: "" });
     if (!loggedIn) {
-      this.setData({ user: null, avatarUrl: "", balances: [] });
+      this.setData({ user: null, avatarUrl: "", balances: [], ...membershipView(null) });
       return;
     }
     try {
@@ -47,9 +49,10 @@ Page({
       const credits = user.interview_credits || {};
       this.setData({
         user,
+        ...membershipView(user),
         avatarUrl: api.absoluteUrl(user.avatar_url),
         initial: user.nickname.slice(0, 1),
-        expiry: ui.dateText(user.membership.expires_at),
+        expiry: ui.dateText(user.membership?.expires_at),
         balances: [
           { name: "文字面试", icon: "message", value: credits.TEXT || 0 },
           { name: "语音面试", icon: "mic", value: credits.VOICE || 0 },

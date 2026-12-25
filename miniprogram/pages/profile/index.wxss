@@ -142,3 +142,11 @@
   width: 3rpx;
   background: #c2d1b0;
 }
+
+.membership-kicker{font-size:18rpx;font-weight:700;letter-spacing:3rpx;color:#7b8b72}
+.membership-banner--vip{background:linear-gradient(120deg,#fff5d9,#edce85);border-color:#dabb70;box-shadow:0 12rpx 32rpx #a9872b16}
+.membership-banner--vip .membership-title{color:#573d12}
+.membership-banner--vip .sub,.membership-banner--vip .membership-kicker{color:#88662b}
+.membership-banner--vip .banner-link{border-color:#d5b775;color:#6c4b17}
+.membership-banner--vip .crown-disc{background:#fff9e9;border-color:#fff4cf;box-shadow:0 10rpx 24rpx #a67b2820;transform:none}
+.membership-title{font-size:32rpx;margin:12rpx 0}

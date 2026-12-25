@@ -229,3 +229,11 @@ button.hero-button {
 .metrics .metric-number {
   overflow-wrap: anywhere;
 }
+
+.member-strip{display:flex;align-items:center;gap:20rpx;padding:22rpx;margin:24rpx 0;border:1rpx solid #e1e7df;border-radius:24rpx;background:#fff}
+.member-strip--vip{background:linear-gradient(115deg,#fff7df,#f3dfaa);border-color:#ddc17e}
+.member-strip-copy{flex:1;min-width:0}
+.member-strip-title{font-size:26rpx;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.5}
+.member-strip-detail{font-size:20rpx;color:#788473;margin-top:3rpx;line-height:1.5}
+.member-strip--vip .member-strip-title{color:#594018}
+.member-strip--vip .member-strip-detail{color:#896b32}

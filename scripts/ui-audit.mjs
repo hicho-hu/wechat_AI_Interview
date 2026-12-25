@@ -39,6 +39,10 @@ try {
             throw new Error("评分依据的展开状态与页面数据不一致");
         }
       }
+      if (fixture.name.includes("-member-")) {
+        const count = await page.locator(".vip-corner").count();
+        if (fixture.data.isVip ? count < 1 : count !== 0) throw new Error("VIP avatar identity does not match server membership");
+      }
       const measurements = await page.evaluate(() => {
         const errors = [];
         const width = innerWidth;

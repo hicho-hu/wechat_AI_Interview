@@ -5,6 +5,7 @@ const { AnswerBoundary } = require("./boundary.js");
 const { streamAnswer, LiveTranscription } = require("./transport.js");
 const { PcmPlayer } = require("./player.js");
 const { audioOptions } = require("./audio.js");
+const { deadline } = require("./async.js");
 const { VideoCapture } = require("./video.js");
 const videos = require("./videoQueue.js");
 const terminal = row => ["FINISHING", "COMPLETED", "REPORT_FAILED"].includes(row.status);
@@ -99,9 +100,16 @@ class LiveRoom {
       this.update({ idleActions: true });
     }
   }
-  continueThinking() {
-    this.capture?.boundary?.hold(); this.idleSince = Date.now(); this.idleHintShown = false; this.idleActionsShown = false;
-    this.update({ idleActions: false, idleNotice: "好的，您可以继续思考和补充。" });
+  async continueThinking() {
+    if (!this.active || !this.valid() || this.stopRequested) throw new Error("面试已暂停，请先继续面试后补充回答");
+    this.player.stop(); this.audioDone = true;
+    if (this.capture?.stopping) await this.stopCapture();
+    if (!this.capture) await this.listen(true, this.working && !this.confirmed);
+    for (let n = 0; n < 200 && this.active && this.valid() && !this.capture?.started; n++) await wait(20);
+    if (!this.active || !this.capture?.started || this.capture.stopping) throw new Error("麦克风未能恢复，请暂停后继续面试");
+    this.capture.monitorQuestion = false;
+    this.capture.boundary.hold(); this.idleSince = Date.now(); this.idleHintShown = false; this.idleActionsShown = false;
+    this.phase(this.capture.userSpoken ? "thinking" : "listening", { idleActions: false, idleNotice: "麦克风已开启，您可以继续思考和补充。" });
   }
   async skipQuestion() {
     if (!this.active || this.working || !this.confirmed || !this.turn) return;
@@ -118,7 +126,8 @@ class LiveRoom {
   path(suffix = "") { return "/interviews/" + encodeURIComponent(this.id) + suffix; }
   valid() { return this.alive && api.session()?.user.uid === this.owner; }
   update(value) { if (this.valid()) this.hooks.update(value); }
-  phase(phase, extra = {}) { if (this.state !== phase) { this.phaseSince = Date.now(); this.slowReported = false; } this.state = phase; this.update({ phase, ...extra }); }
+  phase(phase, extra = {}) { if (this.state !== phase) { this.phaseSince = Date.now(); this.slowReported = false; } this.state = phase; this.update({ phase, ...(!["listening", "speaking", "thinking"].includes(phase) ? {idleActions: false, idleNotice: "", canCompleteAnswer: false} : {}), ...extra }); }
+  cancelStart() { this.startSequence = (this.startSequence || 0) + 1; this.starting = false; }
   error(error) { this.update({ error: error.message || "连接暂时中断，请重试" }); }
   key(turnId) { return "interviewer.answer.live." + this.owner + "." + this.id + "." + turnId; }
   async load() {
@@ -154,23 +163,29 @@ class LiveRoom {
   }
   async retryPreparation() { await api.post(this.path("/retry")); await this.load(); }
   async start(camera) {
+    if (this.pausing) await deadline(this.pausing, 8000, "上一轮暂停尚未完成，请稍后重试");
     if (this.active || this.starting || !this.valid()) return;
+    const sequence = this.startSequence = (this.startSequence || 0) + 1;
+    const current = () => this.valid() && sequence === this.startSequence;
+    this.stopRequested = false; this.timeExpired = false;
     this.starting = true; clearTimeout(this.recoveryTimer);
     videos.setActive(true);
     try {
       const latest = await api.request(this.path());
-      if (!this.valid()) return;
+      if (!current()) return;
       this.apply(latest);
       if (terminal(latest)) { this.active = true; this.committed(latest); return; }
       if (!this.row?.conversation_features?.streaming_answers) throw new Error("服务端尚未更新连续面试功能，请更新后端后重试");
       if (this.row.mode === "VIDEO" && (!VideoCapture.supported() || !this.row.conversation_features.native_video_mux)) throw new Error("视频连续面试需要更新微信及后端服务后使用");
       this.camera = camera; await this.player.prepare();
+      if (!current()) return;
       const audio = await audioOptions(); this.duplex = audio.duplex; this.captureOptions = audio.options;
+      if (!current()) return;
       this.update({ bargeEnabled: this.duplex });
       let row = this.row;
       if (row.status === "READY") row = await api.post(this.path("/start"));
       else if (row.status === "PAUSED") row = await api.post(this.path("/resume"));
-      if (!this.valid()) return;
+      if (!current()) return;
       this.apply(row); this.active = true; this.epoch++;
       const draft = row.current_question && wx.getStorageSync(this.key(row.current_question.id));
       if (row.current_question?.status === "FAILED" && row.current_question.task_id) {
@@ -179,7 +194,7 @@ class LiveRoom {
       } else if (draft?.media?.path) { draft.pendingCommit = false; this.pending = draft; this.save(draft); await this.submit(draft); }
       else if (row.current_question?.status === "WAITING_ANSWER") this.question(row.current_question);
       else await this.recover();
-    } finally { this.starting = false; if (!this.active) videos.setActive(false); }
+    } finally { if (sequence === this.startSequence) { this.starting = false; if (!this.active) videos.setActive(false); } }
   }
   question(turn) {
     if (!this.active || !this.valid()) return;
@@ -386,7 +401,7 @@ class LiveRoom {
     finally { this.resetting = false; }
   }
   async submit(draft) {
-    this.phase("processing", { error: "" });
+    this.phase(this.stopRequested ? "closing" : "processing", { error: "" });
     this.lastSubmittedTurnId = draft.turnId; this.unheardPreviousTurnId = draft.turnId;
     if (!draft.endSession && !this.stopRequested) this.listen(true, true).catch(error => this.failCapture(error));
     if (!draft.assetId && !draft.body) {
@@ -414,6 +429,7 @@ class LiveRoom {
   }
   event(event, sequence) {
     if (!this.active || !this.valid() || (sequence != null && sequence !== this.answerSequence)) return;
+    if (this.stopRequested && ["question", "audio_reset", "audio", "audio_end"].includes(event.type)) return;
     if (event.response_id) {
       if (this.responseId && this.responseId !== event.response_id) return;
       this.responseId = event.response_id;
@@ -463,7 +479,7 @@ class LiveRoom {
       if (row.closing_audio?.download_url) this.player.play(row.closing_audio.download_url);
       else this.closeReport();
     } else if (current?.status === "WAITING_ANSWER" && !this.pending) {
-      if (this.stopRequested) { this.finishAfterPending().catch(e => this.error(e)); return; }
+      if (this.stopRequested) { if (!this.ending) this.finishAfterPending().catch(e => this.error(e)); return; }
       const same = current.id === this.turn?.id;
       this.turn = current; this.confirmed = true;
       if (same && this.recoveringAudio) return;
@@ -505,6 +521,7 @@ class LiveRoom {
     return this.pausing;
   }
   async pauseNow() {
+    this.cancelStart();
     this.active = false; this.epoch++; clearTimeout(this.recoveryTimer); this.player.stop();
     videos.setActive(false);
     if (this.stream) this.stream.abort();
@@ -518,23 +535,45 @@ class LiveRoom {
   async finish() {
     if (this.ending) return;
     this.ending = true; this.stopRequested = true;
+    this.cancelStart(); this.epoch++; this.player.stop();
+    this.phase("closing", { notice: "正在结束面试，保存当前回答并生成复盘报告。" });
     try {
-      if (this.working) { await this.workCompletion; if (terminal(this.row) || !this.active) return; }
-      if (this.capture?.gate.voiced >= 280) { await this.endSpeech(); return; }
-      this.player.stop(); const c = await this.stopCapture(); c?.live?.dispose();
-      const draft = this.row?.current_question && wx.getStorageSync(this.key(this.row.current_question.id));
-      if (!this.active && this.row?.status === "PAUSED") {
-        this.active = true;
-        if (draft?.media?.path && this.row.current_question.status === "WAITING_ANSWER") {
-          this.apply(await api.post(this.path("/resume")));
-          if (!draft.body) draft.endSession = true;
-          this.pending = draft; await this.submit(draft); return;
-        }
+      if (this.pausing) await deadline(this.pausing, 8000, "暂停操作尚未完成，请稍后再次结束");
+      const c = await this.stopCapture();
+      let draft = c ? await this.persist(c) : null;
+      if (this.working) await deadline(this.workCompletion, 12000, "上一轮回答仍在处理，录音已保留，请稍后再次结束面试");
+      const readyBefore = Date.now() + 12000;
+      while (this.valid() && ["SUBMITTED", "TRANSCRIBING", "ANALYZING"].includes(this.row?.current_question?.status)) {
+        if (Date.now() >= readyBefore) throw new Error("上一轮回答仍在处理，录音已保留，请稍后再次结束面试");
+        this.apply(await api.request(this.path(), {timeout: 2500}));
+        if (terminal(this.row)) { this.committed(this.row); return; }
+        if (this.row.current_question?.status === "FAILED") throw new Error("回答已保留，上一轮分析需要重试后再结束面试");
+        if (["SUBMITTED", "TRANSCRIBING", "ANALYZING"].includes(this.row.current_question?.status)) await wait(300);
       }
-      // A submitted answer must finish before the state machine permits /finish.
-      if (this.pending || this.stream || this.recovering) { this.update({ notice: "正在保存最后一轮回答，完成后将结束面试。" }); await this.recover(); if (this.pending) return; }
-      if (!this.active || terminal(this.row)) return;
+      if (!this.valid()) return;
+      if (terminal(this.row)) return;
+      if (["READY", "DRAFT", "PREPARING", "FAILED"].includes(this.row.status)) {
+        await api.post(this.path("/cancel")); this.apply({...this.row,status:"CANCELLED"});
+        this.active = false; videos.setActive(false); this.phase("cancelled"); this.hooks.finished(this.row); return;
+      }
+      this.active = true;
+      const current = this.row?.current_question;
+      draft ||= current && wx.getStorageSync(this.key(current.id));
+      if (draft?.awaitingNext) {
+        if (current?.turn_no !== draft.awaitingAfterNo + 1) throw new Error("补充录音已保留，正在确认上一轮状态，请稍后再次结束");
+        wx.removeStorageSync(this.key(draft.turnId) + ".supplement");
+        draft.turnId = current.id; draft.awaitingNext = false; draft.pendingCommit = false;
+      }
+      if (draft?.media?.path && current?.status === "WAITING_ANSWER") {
+        if (this.row.status === "PAUSED") this.apply(await api.post(this.path("/resume")));
+        if (!draft.body) draft.endSession = true;
+        this.pending = draft; this.save(draft); await this.submit(draft);
+      }
+      if (terminal(this.row)) return;
       await this.finishAfterPending();
+    } catch (error) {
+      if (!terminal(this.row)) { this.phase("paused", {error: error.message}); await this.pause().catch(() => {}); }
+      throw error;
     } finally { this.ending = false; }
   }
   async finishAfterPending() {

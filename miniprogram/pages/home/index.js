@@ -1,10 +1,12 @@
 const sharing = require("../../utils/sharing.js");
 const api = require("../../utils/api.js");
 const ui = require("../../utils/ui.js");
+const { membershipView } = require("../../utils/membership.js");
 Page({
   data: {
     loggedIn: false,
     nickname: "",
+    avatarUrl: "", initial: "你", isVip: false, vipExpiry: "", membershipLabel: "普通用户",
     total: 0,
     completed: 0,
     credits: 0,
@@ -25,6 +27,7 @@ Page({
     this.setData({ loggedIn: !!current });
     if (!current) {
       this.setData({
+        ...membershipView(null), avatarUrl: "", initial: "你", nickname: "",
         total: 0,
         completed: 0,
         credits: 0,
@@ -42,6 +45,7 @@ Page({
       ]);
       this.setData({
         nickname: user.nickname,
+        ...membershipView(user), avatarUrl: api.absoluteUrl(user.avatar_url), initial: (user.nickname || "你").slice(0,1),
         total: history.total,
         completed: history.items.filter((i) => i.status === "COMPLETED").length,
         credits: user.remaining_interviews,
@@ -80,5 +84,6 @@ Page({
     };
   },
   invite() { sharing.create("INVITE"); },
+  membership() { if (api.ensureLogin()) wx.navigateTo({url:"/pages/membership/index"}); },
   library() { if (api.ensureLogin()) wx.navigateTo({ url: "/pages/library/index" }); },
 });

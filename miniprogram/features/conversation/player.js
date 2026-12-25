@@ -1,4 +1,5 @@
 const api = require("../../utils/api.js");
+const { deadline } = require("./async.js");
 class PcmPlayer {
   constructor(onEnded, onError, onStarted = () => {}) {
     this.onStarted = onStarted;
@@ -9,7 +10,14 @@ class PcmPlayer {
     if (!this.context && typeof wx.createWebAudioContext === "function") {
       try { this.context = wx.createWebAudioContext(); } catch (_) { this.context = null; }
     }
-    if (this.context?.resume) { try { await this.context.resume(); } catch (_) { this.context = null; } }
+    const context = this.context;
+    if (context?.resume) {
+      try { await deadline(context.resume(), 1000, "实时音频恢复超时"); }
+      catch (_) {
+        if (this.context === context) this.context = null;
+        try { const closing = context.close?.(); closing?.catch?.(() => {}); } catch (_) {}
+      }
+    }
   }
   resume() {
     if (!this.context?.resume) return;

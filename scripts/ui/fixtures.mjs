@@ -477,3 +477,13 @@ for (const fixture of scenarios.filter(value => value.page === "conversation")) 
 }
 scenarios.push(scenario("continuous-thinking", "conversation", {loading: false, phase: "thinking", phaseLabel: "正在聆听，您可以继续思考", interview, question, caption: "我们当时有三个主要方案，首先是", canCompleteAnswer: true, idleNotice: "我在聆听，你可以慢慢思考后继续回答。", idleActions: true}));
 scenarios.push(scenario("continuous-video-thinking", "conversation", {loading: false, phase: "thinking", phaseLabel: "正在聆听，您可以继续思考", interview: {...interview, mode: "VIDEO"}, question, cameraEnabled: true, canCompleteAnswer: true, videoWarning: "网络波动，正在优先保障语音交流。"}));
+
+const {membershipView}=require("../../miniprogram/utils/membership.js");
+const vipUser={...user,membership:{level:"VIP",active:true,expires_at:"2027-03-25T12:00:00Z"}};
+const freeUser={...user,membership:{level:"FREE",active:false,expires_at:null}};
+for(const fixture of scenarios){if(fixture.page==="profile" && fixture.data.user)Object.assign(fixture.data,membershipView(fixture.data.user));}
+for(const [label,member] of [["vip",vipUser],["free",freeUser]]){
+ scenarios.push(scenario("home-member-"+label,"home",{loggedIn:true,nickname:member.nickname,initial:"认",avatarUrl:"/assets/brand/tiantian-ai-interview.png",...membershipView(member),recent:[],loading:false}));
+ scenarios.push(scenario("profile-member-"+label,"profile",{loggedIn:true,user:member,initial:"认",avatarUrl:"/assets/brand/tiantian-ai-interview.png",...membershipView(member),balances:[]}));
+ scenarios.push(scenario("conversation-member-"+label,"conversation",{loading:false,phase:"speaking",phaseLabel:"正在聆听您的回答",interview,question,caption:"我负责这个项目的接口设计与性能优化。",initial:"认",avatarUrl:"/assets/brand/tiantian-ai-interview.png",...membershipView(member)}));
+}

@@ -48,10 +48,11 @@ class EventParser {
 function streamAnswer(interviewId, turnId, body, key, onEvent) {
   const owner = api.session();
   if (!owner) return { promise: Promise.reject(new Error("登录已过期，请重新登录")), abort() {} };
-  let task, settled = false, status = 200, chunked = false;
+  let task, settled = false, status = 200, chunked = false, rejectAbort;
   const parser = new EventParser(onEvent);
   const promise = new Promise((resolve, reject) => {
     const fail = error => { if (!settled) { settled = true; reject(error instanceof Error ? error : new Error("实时连接中断，已提交的回答会继续保存")); } };
+    rejectAbort = () => fail(new Error("实时连接已暂停，已提交的回答会继续保存"));
     try {
       task = wx.request({
         url: api.apiUrl("/interviews/" + encodeURIComponent(interviewId) + "/turns/" + encodeURIComponent(turnId) + "/submit-stream"),
@@ -79,11 +80,14 @@ function streamAnswer(interviewId, turnId, body, key, onEvent) {
       if (task.onChunkReceived) task.onChunkReceived(event => {
         if (settled || status < 200 || status >= 300) return;
         chunked = true;
-        try { parser.push(event.data); } catch (error) { fail(error); task.abort(); }
+        try {
+          parser.push(event.data);
+          if (parser.complete) { settled = true; resolve(); task.abort(); }
+        } catch (error) { fail(error); task.abort(); }
       });
     } catch (error) { fail(error); }
   });
-  return { promise, abort() { if (task) task.abort(); } };
+  return { promise, abort() { rejectAbort?.(); if (task) task.abort(); } };
 }
 
 class LiveTranscription {

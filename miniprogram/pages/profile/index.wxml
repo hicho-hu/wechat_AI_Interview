@@ -1,7 +1,9 @@
 <view class="page tab-page profile-page" >
   <view wx:if="{{loggedIn && user}}" class="profile-header row gap" >
-    <image wx:if="{{avatarUrl}}" class="avatar" src="{{avatarUrl}}" mode="aspectFill" />
-    <view wx:else class="avatar">{{initial}}</view >
+    <view class="avatar member-avatar {{isVip ? 'member-avatar--vip' : ''}}">
+      <image wx:if="{{avatarUrl}}" class="member-avatar-image" src="{{avatarUrl}}" mode="aspectFill" />
+      <text wx:else>{{initial}}</text><text wx:if="{{isVip}}" class="vip-corner">VIP</text>
+    </view>
     <view class="flex" >
       <view class="nickname" bindtap="editNickname" >
         <text class="nickname-text">{{user.nickname}}</text>
@@ -9,7 +11,7 @@
       </view >
       <view class="sub">UID {{user.uid}}</view>
     </view >
-    <view class="tag" >{{user.membership.active ? 'VIP 会员' : '普通会员'}}</view >
+    <view class="membership-tag {{isVip ? 'membership-tag--vip' : ''}}">{{membershipLabel}}</view>
   </view >
   <view wx:else class="profile-header row gap" bindtap="login" >
     <view class="avatar">
@@ -22,18 +24,19 @@
     <text class="arrow">↗</text>
   </view >
   <view wx:if="{{error}}" class="notice error section" bindtap="load" >{{error}} · 点击重试</view >
-  <view class="membership-banner" bindtap="open" data-page="membership" >
+  <view class="membership-banner {{isVip ? 'membership-banner--vip' : ''}}" bindtap="open" data-page="membership" >
     <view class="between" >
       <view class="flex">
-        <view class="membership-title">我的权益</view >
-        <view class="sub">面试次数与会员套餐</view>
+        <view class="membership-kicker">{{isVip ? 'VIP MEMBERSHIP' : 'MEMBERSHIP'}}</view>
+        <view class="membership-title">{{isVip ? 'VIP 专属权益' : '升级 VIP，解锁更多练习'}}</view>
+        <view class="sub">{{isVip ? '全部大厂真题已解锁，继续你的进阶训练' : '解锁全部大厂真题，按需选择训练套餐'}}</view>
       </view >
       <view class="crown-disc">
         <app-icon name="crown" size="65" />
       </view>
     </view >
     <view class="banner-link" >
-      <text class="banner-caption">{{user && user.membership && user.membership.active ? '会员有效至 ' + expiry : '查看练习套餐'}}</text>
+      <text class="banner-caption">{{isVip ? (vipExpiry ? '有效期至 ' + vipExpiry : 'VIP 权益已生效') : '查看会员权益与套餐'}}</text>
       <text>↗</text>
     </view >
   </view >

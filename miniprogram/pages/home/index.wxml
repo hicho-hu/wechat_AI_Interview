@@ -10,6 +10,13 @@
       <view class="online-dot">
       </view>AI 面试陪练</view >
   </view >
+  <view wx:if="{{loggedIn}}" class="member-strip {{isVip ? 'member-strip--vip' : ''}}" bindtap="membership">
+    <view class="member-avatar member-avatar--small {{isVip ? 'member-avatar--vip' : ''}}">
+      <image wx:if="{{avatarUrl}}" class="member-avatar-image" src="{{avatarUrl}}" mode="aspectFill"/><text wx:else>{{initial}}</text><text wx:if="{{isVip}}" class="vip-corner">VIP</text>
+    </view>
+    <view class="member-strip-copy"><view class="member-strip-title">{{nickname}}</view><view class="member-strip-detail">{{isVip ? (vipExpiry ? 'VIP 有效至 ' + vipExpiry : 'VIP 专属权益已生效') : '普通用户 · 开启你的进阶训练'}}</view></view>
+    <view class="membership-tag {{isVip ? 'membership-tag--vip' : ''}}">{{isVip ? 'VIP 会员' : '升级 VIP'}}<text> ›</text></view>
+  </view>
   <view class="hero">
     <view class="hero-title" >下一次面试，{{'\n'}}<text>多一点底气。</text></view >
     <view class="hero-description" >围绕目标岗位，练习真实面试。</view >
