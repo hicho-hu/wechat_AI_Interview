@@ -55,7 +55,7 @@ function streamAnswer(interviewId, turnId, body, key, onEvent) {
     try {
       task = wx.request({
         url: api.apiUrl("/interviews/" + encodeURIComponent(interviewId) + "/turns/" + encodeURIComponent(turnId) + "/submit-stream"),
-        method: "POST", data: JSON.stringify(body), timeout: 180000,
+        method: "POST", data: JSON.stringify(body), timeout: 60000,
         enableChunked: true, responseType: "arraybuffer", dataType: "other",
         header: { Authorization: "Bearer " + owner.token, "Content-Type": "application/json", Accept: "text/event-stream", "Idempotency-Key": key },
         success(response) {
@@ -87,7 +87,7 @@ function streamAnswer(interviewId, turnId, body, key, onEvent) {
 }
 
 class LiveTranscription {
-  constructor(interviewId, turnId, onCaption, onUnavailable = () => {}) {
+  constructor(interviewId, turnId, onCaption, onUnavailable = () => {}, onBoundary = () => {}, supplementToTurnId = null) {
     this.queue = []; this.queuedBytes = 0; this.ready = false; this.ended = false; this.settled = false;
     this.onCaption = onCaption; this.onUnavailable = onUnavailable;
     this.result = new Promise(resolve => { this.resolve = resolve; });
@@ -97,7 +97,7 @@ class LiveTranscription {
     try {
       this.socket = wx.connectSocket({ url: api.apiUrl("/interviews/" + encodeURIComponent(interviewId) + "/live-transcription").replace(/^http/, "ws"), fail: () => this.fail() });
       this.timer = setTimeout(() => this.fail(), 10000);
-      this.socket.onOpen(() => this.send(JSON.stringify({ token: owner.token, turn_id: turnId })));
+      this.socket.onOpen(() => this.send(JSON.stringify({ token: owner.token, turn_id: turnId, protocol: 2, ...(supplementToTurnId ? {supplement_to_turn_id: supplementToTurnId} : {}) })));
       this.socket.onMessage(message => {
         if (this.settled) return;
         try {
@@ -108,6 +108,7 @@ class LiveTranscription {
             this.queue = []; this.queuedBytes = 0;
             if (this.ended) this.sendFinish();
           } else if (event.type === "caption" && typeof event.text === "string") this.onCaption(event.text, event.final === true);
+          else if (event.type === "boundary" && event.turn_id === turnId && typeof event.text === "string") onBoundary(event.text, event);
           else if (event.type === "complete" && typeof event.transcript_id === "string" && typeof event.text === "string") {
             this.onCaption(event.text, true); this.settle({ transcriptId: event.transcript_id, text: event.text });
           } else if (event.type === "error") this.fail();
@@ -135,6 +136,8 @@ class LiveTranscription {
     if (!this.ended && !this.settled) { this.ended = true; if (this.ready) this.sendFinish(); }
     return this.result;
   }
+  requestBoundary() { if (this.ready && !this.ended) this.send(JSON.stringify({ type: "boundary.check" })); }
+  speechStarted() { if (this.ready && !this.ended) this.send(JSON.stringify({ type: "speech.started" })); }
   sendFinish() { this.send(JSON.stringify({ type: "finish" })); clearTimeout(this.timer); this.timer = setTimeout(() => this.fail(), 2500); }
   settle(value) {
     if (this.settled) return;

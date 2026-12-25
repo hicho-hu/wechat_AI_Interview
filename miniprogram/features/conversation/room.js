@@ -1,6 +1,7 @@
 const api = require("../../utils/api.js");
 const { upload } = require("../../utils/upload.js");
 const { VoiceGate, joinPcm, writeWav } = require("./voice.js");
+const { AnswerBoundary } = require("./boundary.js");
 const { streamAnswer, LiveTranscription } = require("./transport.js");
 const { PcmPlayer } = require("./player.js");
 const { audioOptions } = require("./audio.js");
@@ -14,7 +15,7 @@ class LiveRoom {
   constructor(id, hooks) {
     this.id = id; this.hooks = hooks; this.alive = true; this.active = false; this.epoch = 0;
     this.owner = api.session()?.user.uid;
-    this.player = new PcmPlayer(() => this.spoken(), error => this.playbackFailed(error));
+    this.player = new PcmPlayer(() => this.spoken(), error => this.playbackFailed(error), () => this.playbackStarted());
     this.recorder = wx.getRecorderManager();
     this.onStart = () => {
       if (recorderOwner !== this) return;
@@ -41,6 +42,7 @@ class LiveRoom {
       clearTimeout(this.frameTimer);
       const c = this.capture;
       if (!c) return;
+      c.boundary?.dispose();
       this.capture = null;
       // Only frame PCM is canonical. The SDK's temporary encoding is not used.
       if (result.tempFilePath) wx.getFileSystemManager().unlink({ filePath: result.tempFilePath, fail() {} });
@@ -55,6 +57,7 @@ class LiveRoom {
       if (recorderOwner !== this) return;
       recorderOwner = null;
       const c = this.capture; this.capture = null; clearTimeout(this.frameTimer);
+      c?.boundary?.dispose();
       if (c) { c.stopping = true; c.resolve(c); }
       if (c?.video) this.stopVideo(c);
       this.active = false; this.player.stop();
@@ -67,10 +70,51 @@ class LiveRoom {
     this.onInterrupted = () => { if (recorderOwner === this) this.pause().catch(error => this.error(error)); };
     if (this.recorder.onInterruptionBegin) this.recorder.onInterruptionBegin(this.onInterrupted);
   }
+  metric(event, outcome, duration, turnId, responseId) {
+    if (!this.valid()) return;
+    const sample = { sample_id: api.nonce(), client: "WECHAT", event, outcome, duration_ms: duration == null ? null : Math.max(0, Math.min(600000, Math.round(duration))), turn_id: turnId || null, response_id: responseId || null };
+    api.post(this.path("/realtime-metrics"), { samples: [sample] }, { timeout: 2500 }).catch(() => {});
+  }
+  playbackStarted() {
+    this.unheardPreviousTurnId = null;
+    const sample = this.switchSample;
+    if (!sample) return;
+    this.switchSample = null;
+    this.metric("TURN_SWITCH", "OK", Date.now() - sample.endedAt, sample.turnId, sample.responseId);
+  }
+  checkIdle(now = Date.now()) {
+    if (this.active && this.state === "processing" && now - (this.phaseSince || now) >= 8000 && !this.slowReported) {
+      this.slowReported = true; this.metric("MODEL_WAIT", "TIMEOUT", now - this.phaseSince, this.lastSubmittedTurnId);
+      this.update({ notice: "服务响应较慢，正在恢复进度。录音会保留，您可以暂停后继续。" });
+    }
+    if (!this.active || !this.audioDone || !["listening", "speaking", "thinking"].includes(this.state)) return;
+    const elapsed = now - (this.idleSince || now);
+    if (elapsed >= 15000 && !this.idleHintShown) {
+      this.idleHintShown = true;
+      this.update({ idleNotice: "我在聆听，您可以慢慢思考后继续回答。" });
+    }
+    if (elapsed >= 30000) this.update({ idleActions: true });
+  }
+  continueThinking() {
+    this.capture?.boundary?.hold(); this.idleSince = Date.now(); this.idleHintShown = false;
+    this.update({ idleActions: false, idleNotice: "好的，您可以继续思考和补充。" });
+  }
+  async skipQuestion() {
+    if (!this.active || this.working || !this.confirmed || !this.turn) return;
+    this.working = true;
+    let resolveWork; this.workCompletion = new Promise(resolve => { resolveWork = resolve; });
+    try {
+      const draft = await this.persist(await this.stopCapture()) || {turnId: this.turn.id, media: {path: ""}, key: api.actionKey("skip-" + this.id + "-" + this.turn.id), body: {text: "【用户主动跳过本题】", skip_question: true}};
+      draft.skipQuestion = true;
+      this.pending = draft; this.save(draft);
+      await this.submit(draft);
+    } catch (error) { this.failCapture(error); }
+    finally { this.working = false; resolveWork(); this.flushDeferred(); }
+  }
   path(suffix = "") { return "/interviews/" + encodeURIComponent(this.id) + suffix; }
   valid() { return this.alive && api.session()?.user.uid === this.owner; }
   update(value) { if (this.valid()) this.hooks.update(value); }
-  phase(phase, extra = {}) { this.state = phase; this.update({ phase, ...extra }); }
+  phase(phase, extra = {}) { if (this.state !== phase) { this.phaseSince = Date.now(); this.slowReported = false; } this.state = phase; this.update({ phase, ...extra }); }
   error(error) { this.update({ error: error.message || "连接暂时中断，请重试" }); }
   key(turnId) { return "interviewer.answer.live." + this.owner + "." + this.id + "." + turnId; }
   async load() {
@@ -89,13 +133,20 @@ class LiveRoom {
     // that completed while the page was hidden. Do not leave orphaned recordings.
     const prefix = "interviewer.answer.live." + this.owner + "." + this.id + ".";
     for (const key of wx.getStorageInfoSync().keys.filter(value => value.startsWith(prefix))) {
-      const draft = wx.getStorageSync(key);
+      let draft = wx.getStorageSync(key);
+      if (draft?.awaitingNext && draft.media?.path && row.current_question?.status === "WAITING_ANSWER" && row.current_question.turn_no === draft.awaitingAfterNo + 1) {
+        draft = { ...draft, turnId: row.current_question.id, awaitingNext: false, pendingCommit: false };
+        wx.setStorageSync(this.key(draft.turnId), draft); wx.removeStorageSync(key);
+        if (this.pending?.awaitingNext) this.pending = null;
+        continue;
+      }
       if (draft?.media?.path && !draft.pendingCommit && (terminal(row) || (row.current_question && draft.turnId !== row.current_question.id))) {
         wx.removeStorageSync(key); wx.getFileSystemManager().unlink({ filePath: draft.media.path, fail() {} });
       }
     }
     if (this.pending && (terminal(row) || (row.current_question && this.pending.turnId !== row.current_question.id))) this.pending = null;
-    this.update({ interview: row, question: row.current_question });
+    const question = this.capture?.supplementFor && !this.capture.awaitingNext && row.current_question?.id === this.capture.turnId ? { ...row.current_question, question: this.capture.originalQuestion, turn_type: "SUPPLEMENT" } : row.current_question;
+    this.update({ interview: row, question });
   }
   async retryPreparation() { await api.post(this.path("/retry")); await this.load(); }
   async start(camera) {
@@ -129,12 +180,13 @@ class LiveRoom {
   question(turn) {
     if (!this.active || !this.valid()) return;
     this.turn = turn; this.confirmed = true; this.audioDone = false; this.streamAudio = false;
-    this.phase("questioning", { question: turn, caption: "", error: "" });
+    this.phase("questioning", { question: turn, caption: "", error: "", canCompleteAnswer: false, videoWarning: "", limitReached: false });
     if (turn.question_audio?.download_url) this.player.play(turn.question_audio.download_url);
     else this.spoken();
     if (this.duplex && !this.audioDone) this.listen(true).catch(e => this.failCapture(e));
   }
   playbackFailed(error) {
+    this.metric("PLAYBACK_STALL", "ERROR", null, this.turn?.id);
     this.streamAudio = false; this.audioFailedTurn = this.turn?.id; this.update({ notice: error.message });
     if (!this.active || !this.valid()) return;
     if (this.state === "closing") { this.closeReport(); return; }
@@ -143,7 +195,8 @@ class LiveRoom {
     else this.audioDone = true;
   }
   spoken() {
-    this.audioDone = true;
+    this.audioDone = true; this.idleSince = Date.now();
+    if (!this.capture?.userSpoken) this.unheardPreviousTurnId = null;
     if (!this.active || !this.valid()) return;
     if (this.state === "closing") { this.closeReport(); return; }
     if (this.capture) {
@@ -154,7 +207,7 @@ class LiveRoom {
     // A provisional turn may be heard immediately, but is never answered before commit.
     if (this.confirmed && !this.capture && !this.beginning) this.listen().catch(e => this.failCapture(e));
   }
-  async listen(duringQuestion = false) {
+  async listen(duringQuestion = false, awaitingNext = false) {
     if (!this.active || !this.turn || (!this.confirmed && !duringQuestion) || !this.valid() || this.capture || this.beginning) return;
     this.beginning = true; const epoch = this.epoch;
     let video;
@@ -165,11 +218,39 @@ class LiveRoom {
       if (recorderOwner && recorderOwner !== this) await recorderOwner.pause();
       if (!this.active || epoch !== this.epoch) return;
       if (!this.active || epoch !== this.epoch) { if (video) await video.stop(); return; }
-      const c = { turnId: this.turn.id, frames: [], bytes: 0, totalBytes: 0, video, monitorQuestion: duringQuestion, userSpoken: false };
+      const c = { turnId: this.turn.id, frames: [], bytes: 0, totalBytes: 0, video, monitorQuestion: duringQuestion, userSpoken: false, originalTurnNo: this.turn.turn_no, originalQuestion: this.turn.question, awaitingNext, supplementFor: awaitingNext ? this.lastSubmittedTurnId : null };
       c.done = new Promise(resolve => { c.resolve = resolve; });
-      c.gate = new VoiceGate(() => this.voiceStarted(c), () => this.endSpeech(), { maxMs: this.row.mode === "VIDEO" ? 108000 : 168000, onsetMs: duringQuestion ? 256 : 64 });
-      if (this.row.conversation_features.live_transcription) c.live = new LiveTranscription(this.id, c.turnId, (text, final) => {
-        if (this.capture === c && (final || Date.now() - (c.captionAt || 0) > 120)) { c.captionAt = Date.now(); this.update({ caption: text }); }
+      c.boundary = new AnswerBoundary(
+        body => {
+          if (this.capture !== c || !this.active || !this.confirmed || !this.valid() || !this.row.conversation_features.semantic_turn_completion) return null;
+          return api.post(this.path("/turns/" + encodeURIComponent(c.turnId) + "/answer-boundary"), { ...body, ...(c.supplementFor ? { supplement_to_turn_id: c.supplementFor } : {}) }, { timeout: 4500 });
+        },
+        () => { if (this.capture === c && !c.stopping && this.active) this.endSpeech(); },
+        state => {
+          if (this.capture !== c || c.stopping || !this.active || !c.userSpoken) return;
+          if (state === "unavailable") {
+            c.boundaryUnavailable = true;
+            this.update({ notice: "自动判断暂不可用，您可以继续回答，说完后点击“回答完毕”。", canCompleteAnswer: true });
+          } else {
+            this.phase(state, { canCompleteAnswer: true });
+          }
+        },
+      );
+      c.gate = new VoiceGate(() => this.voiceStarted(c), () => this.endSpeech(), {
+        maxMs: this.row.mode === "VIDEO" ? 108000 : 168000, onsetMs: duringQuestion ? 256 : 64,
+        onVoice: () => { c.boundary.activity(); c.lastVoiceAt = Date.now(); this.idleSince = Date.now(); },
+        onResume: () => { c.boundary.resume(); c.live?.speechStarted(); c.boundaryRequested = false; this.update({ idleActions: false }); },
+        onPause: quiet => {
+          // The previous SSE may still be committing a provisional turn. Keep
+          // recording, and check only after it becomes the current stored turn.
+          if (!c.awaitingNext && this.confirmed && (!this.working || c.supplementFor)) {
+            c.boundary.pause(quiet);
+            if (!c.boundaryRequested && quiet >= 400) { c.boundaryRequested = true; c.live?.requestBoundary(); }
+          }
+        },
+        onLimit: () => {
+          this.pause().then(() => this.update({ notice: "本轮录音已达到时长上限并保存，请确认后提交当前回答。", limitReached: true })).catch(error => this.error(error));
+        },
       });
       this.capture = c;
       recorderOwner = this;
@@ -180,19 +261,38 @@ class LiveRoom {
   }
   voiceStarted(c) {
     if (this.capture !== c || c.stopping || !this.active) return;
-    c.userSpoken = true; c.gate.elapsed = c.bytes / 32;
+    if (this.unheardPreviousTurnId && this.unheardPreviousTurnId !== c.turnId) c.supplementFor = this.unheardPreviousTurnId;
+    c.userSpoken = true; c.gate.elapsed = c.bytes / 32; this.idleHintShown = false; this.update({ idleNotice: "", idleActions: false });
     if (c.monitorQuestion) { this.bargedTurn = c.turnId; this.audioDone = true; this.player.stop(); }
-    c.live?.push(joinPcm(c.frames).buffer);
+    this.startTranscription(c);
     if (this.row.mode === "VIDEO") {
-      c.video = new VideoCapture(this.camera, error => this.failCapture(error));
+      c.video = new VideoCapture(this.camera, error => this.videoFailed(error, c));
       c.videoStart = c.video.start();
-      c.videoStart.catch(error => this.failCapture(error));
+      c.videoStart.catch(error => this.videoFailed(error, c));
     }
-    this.phase("speaking", { notice: c.monitorQuestion ? "已停止播报，正在聆听您的回答" : "" });
+    this.phase("speaking", { notice: c.awaitingNext || c.supplementFor ? "正在记录您对上一问的补充" : c.monitorQuestion ? "已停止播报，正在聆听您的回答" : c.boundaryUnavailable || !c.live ? "实时识别暂不可用，您可以继续回答，说完后点击“回答完毕”。" : "", canCompleteAnswer: true, limitReached: false });
+  }
+  startTranscription(c) {
+    if (c.live || c.awaitingNext || !this.row.conversation_features.live_transcription) return;
+    if (this.row.conversation_features.live_transcription) c.live = new LiveTranscription(this.id, c.turnId, (text, final) => {
+      c.boundary.caption(text, final);
+      if (this.capture === c && (final || Date.now() - (c.captionAt || 0) > 120)) { c.captionAt = Date.now(); this.update({ caption: text }); }
+    }, () => {
+      c.boundaryUnavailable = true;
+      if (this.capture === c && c.userSpoken) this.update({ notice: "实时识别暂不可用，录音继续保留，说完后可点击“回答完毕”。", canCompleteAnswer: true });
+    }, (text, value) => { if (this.capture === c) c.boundary.prediction(text, value); }, c.supplementFor);
+    c.live?.push(joinPcm(c.frames).buffer);
+  }
+  videoFailed(error, c = this.capture) {
+    if (!c || c.videoFailed) return;
+    c.videoFailed = true;
+    this.metric("VIDEO_DEGRADED", "ERROR", null, c.turnId);
+    if (c.video) this.stopVideo(c);
+    if (this.active && this.capture === c) this.update({ videoWarning: "本轮录像暂不可用，语音回答继续保留，您可以正常作答。" });
   }
   stopVideo(c) {
     if (!c?.video) return null;
-    if (!c.videoResult) c.videoResult = Promise.resolve(c.videoStart).then(() => c.video.stop()).catch(error => { c.videoError = error.message; this.error(error); return null; });
+    if (!c.videoResult) c.videoResult = c.video.stop().catch(error => { c.videoError = error.message; this.videoFailed(error, c); return null; });
     return c.videoResult;
   }
   interruptQuestion() {
@@ -205,7 +305,7 @@ class LiveRoom {
     const c = this.capture;
     if (!c) return null;
     if (!c.stopping) {
-      c.stopping = true; this.recorder.stop();
+      c.stopping = true; c.boundary?.dispose(); this.update({ canCompleteAnswer: false }); this.recorder.stop();
       if (c.video) this.stopVideo(c);
     }
     let stopTimer;
@@ -219,10 +319,10 @@ class LiveRoom {
     if (c.persisting) return c.persisting;
     c.persisting = (async () => {
       const pcm = joinPcm(c.frames), durationMs = Math.round(pcm.byteLength / 32);
-      const path = wx.env.USER_DATA_PATH + "/live-" + this.id + "-" + c.turnId + ".wav";
+      const path = wx.env.USER_DATA_PATH + "/live-" + this.id + "-" + c.turnId + "-" + api.nonce() + ".wav";
       await writeWav(path, pcm);
-      const draft = { turnId: c.turnId, media: { path }, durationMs, key: api.nonce(), endSession: this.ending === true, pendingCommit: this.row?.current_question?.id !== c.turnId };
-      wx.setStorageSync(this.key(c.turnId), draft);
+      const draft = { turnId: c.turnId, media: { path }, durationMs, key: api.nonce(), endSession: this.ending === true, pendingCommit: c.awaitingNext || this.row?.current_question?.id !== c.turnId, supplementFor: c.supplementFor, awaitingNext: c.awaitingNext, awaitingAfterNo: c.originalTurnNo };
+      wx.setStorageSync(this.key(c.turnId) + (c.awaitingNext ? ".supplement" : ""), draft);
       // ASR finalization and media upload run concurrently. Never wait seconds for it.
       draft.proof = c.live ? c.live.finish() : Promise.resolve(null);
       draft.videoResult = this.stopVideo(c);
@@ -234,7 +334,8 @@ class LiveRoom {
     return c.persisting;
   }
   async endSpeech() {
-    if (!this.active || !this.capture) return;
+    if (!this.active || !this.capture || this.capture.stopping) return;
+    this.switchSample = { turnId: this.capture.turnId, endedAt: this.capture.lastVoiceAt || Date.now() };
     if (this.working || !this.confirmed) {
       const c = this.capture;
       if (!this.deferredAnswer) { this.deferredAnswer = { turnId: c.turnId, promise: this.stopCapture().then(value => this.persist(value)) }; this.deferredAnswer.promise.then(() => this.flushDeferred()).catch(e => this.failCapture(e)); this.phase("processing"); }
@@ -267,19 +368,23 @@ class LiveRoom {
   }
   async submit(draft) {
     this.phase("processing", { error: "" });
-    if (!draft.assetId) {
+    this.lastSubmittedTurnId = draft.turnId; this.unheardPreviousTurnId = draft.turnId;
+    if (!draft.endSession && !this.stopRequested) this.listen(true, true).catch(error => this.failCapture(error));
+    if (!draft.assetId && !draft.body) {
       const ticket = await upload(draft.media.path, { filename: "answer.wav", content_type: "audio/wav", media_type: "AUDIO", interview_id: this.id, turn_id: draft.turnId, duration_ms: draft.durationMs }, null, {
         ticket: draft.ticket, onTicket: ticket => { draft.ticket = ticket; this.save(draft); },
       });
       draft.assetId = ticket.asset_id; this.save(draft);
     }
     // No video PUT on the hot path. The persisted queue survives page transitions.
-    if (this.row.mode === "VIDEO") videos.attach(this.id, draft.turnId, draft.assetId);
-    const proof = await Promise.race([draft.proof || Promise.resolve(null), wait(350).then(() => null)]);
-    if (!draft.body) { draft.body = { asset_id: draft.assetId, client_duration_ms: draft.durationMs, end_session: draft.endSession === true, ...(proof ? { live_transcript_id: proof.transcriptId } : {}) }; this.save(draft); }
+    if (this.row.mode === "VIDEO" && draft.assetId) videos.attach(this.id, draft.turnId, draft.assetId);
+    const proof = await Promise.race([draft.proof || Promise.resolve(null), wait(900).then(() => null)]);
+    if (!draft.body) { draft.body = { asset_id: draft.assetId, client_duration_ms: draft.durationMs, end_session: draft.endSession === true, ...(draft.supplementFor ? { supplement_to_turn_id: draft.supplementFor } : {}), ...(draft.skipQuestion ? { skip_question: true } : {}), ...(proof ? { live_transcript_id: proof.transcriptId } : {}) }; this.save(draft); }
     if (!this.active || !this.valid()) return;
     this.pending = draft; this.confirmed = false; this.streamAudio = false; this.audioDone = false;
-    this.stream = streamAnswer(this.id, draft.turnId, draft.body, draft.key, event => this.event(event));
+    const sequence = this.answerSequence = (this.answerSequence || 0) + 1;
+    this.responseId = null;
+    this.stream = streamAnswer(this.id, draft.turnId, draft.body, draft.key, event => this.event(event, sequence));
     try { await this.stream.promise; }
     catch (error) { this.update({ notice: "连接波动，正在恢复已提交的回答…" }); await this.recover(); }
     finally { this.stream = null; }
@@ -288,14 +393,31 @@ class LiveRoom {
     const { proof, videoResult, ...stored } = draft;
     if (this.valid()) wx.setStorageSync(this.key(draft.turnId), stored);
   }
-  event(event) {
-    if (!this.active || !this.valid()) return;
-    if (event.type === "transcript") this.update({ caption: event.text });
+  event(event, sequence) {
+    if (!this.active || !this.valid() || (sequence != null && sequence !== this.answerSequence)) return;
+    if (event.response_id) {
+      if (this.responseId && this.responseId !== event.response_id) return;
+      this.responseId = event.response_id;
+    }
+    if (this.switchSample && event.response_id) this.switchSample.responseId = event.response_id;
+    if (event.type === "notice") this.update({ notice: event.text || "正在恢复实时面试" });
+    else if (event.type === "transcript") this.update({ caption: event.text });
     else if (event.type === "question") {
       this.turn = { id: event.turn_id, question: event.text, turn_no: event.turn_no, competency: event.competency, status: "WAITING_ANSWER" };
       this.confirmed = false; this.audioDone = false; this.streamAudio = false;
       this.bargedTurn = null; this.audioFailedTurn = null;
-      this.phase("questioning", { question: this.turn, caption: "" });
+      const capturing = this.capture;
+      if (capturing?.awaitingNext) {
+        capturing.awaitingNext = false; capturing.turnId = this.turn.id;
+        if (capturing.userSpoken) {
+          this.bargedTurn = this.turn.id; this.audioDone = true; capturing.monitorQuestion = false;
+          this.player.stop(); this.startTranscription(capturing);
+        } else {
+          capturing.supplementFor = null; capturing.gate.options.onsetMs = 256;
+          if (!this.duplex) this.stopCapture().then(c => { c?.live?.dispose(); if (this.active && this.audioDone && !this.capture) this.listen().catch(e => this.failCapture(e)); }).catch(e => this.failCapture(e));
+        }
+      }
+      this.phase(capturing?.userSpoken ? "speaking" : "questioning", { question: capturing?.supplementFor && capturing.userSpoken ? {...this.turn, question: capturing.originalQuestion, turn_type: "SUPPLEMENT"} : this.turn, ...(capturing?.userSpoken ? {} : {caption: ""}), canCompleteAnswer: !!capturing?.userSpoken, videoWarning: "", limitReached: false });
       if (this.duplex) this.listen(true).catch(e => this.failCapture(e));
     } else if (event.type === "audio_reset" && event.turn_id === this.turn?.id && this.bargedTurn !== event.turn_id && this.audioFailedTurn !== event.turn_id) { this.player.begin(); this.streamAudio = false; }
     else if (event.type === "audio" && event.turn_id === this.turn?.id && this.bargedTurn !== event.turn_id && this.audioFailedTurn !== event.turn_id) {
@@ -314,7 +436,7 @@ class LiveRoom {
     const current = row.current_question;
     if (this.pending && (terminal(row) || (current && current.id !== this.pending.turnId))) {
       wx.removeStorageSync(this.key(this.pending.turnId));
-      wx.getFileSystemManager().unlink({ filePath: this.pending.media.path, fail() {} });
+      if (this.pending.media?.path) wx.getFileSystemManager().unlink({ filePath: this.pending.media.path, fail() {} });
       this.pending = null;
     }
     if (terminal(row)) {

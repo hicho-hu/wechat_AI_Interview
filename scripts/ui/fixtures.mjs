@@ -472,6 +472,8 @@ scenarios.push(
 
 scenarios.push(scenario("continuous-preparing", "conversation", { loading: false, phase: "preparing", interview: { ...interview, status: "PREPARING" }, question: null }));
 for (const fixture of scenarios.filter(value => value.page === "conversation")) {
-  fixture.data.loadingMask = ["preparing", "processing"].includes(fixture.data.phase);
+  fixture.data.loadingMask = fixture.data.phase === "preparing";
   fixture.data.loadingText = fixture.data.phase === "preparing" ? "正在生成面试官首问" : "正在分析回答，生成下一问";
 }
+scenarios.push(scenario("continuous-thinking", "conversation", {loading: false, phase: "thinking", phaseLabel: "正在聆听，您可以继续思考", interview, question, caption: "我们当时有三个主要方案，首先是", canCompleteAnswer: true, idleNotice: "我在聆听，你可以慢慢思考后继续回答。", idleActions: true}));
+scenarios.push(scenario("continuous-video-thinking", "conversation", {loading: false, phase: "thinking", phaseLabel: "正在聆听，您可以继续思考", interview: {...interview, mode: "VIDEO"}, question, cameraEnabled: true, canCompleteAnswer: true, videoWarning: "网络波动，正在优先保障语音交流。"}));

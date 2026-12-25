@@ -47,13 +47,15 @@ test("continuous voice automatically saves canonical audio and submits once with
   h.login(); h.load("utils/upload").upload = async (_, value) => { metadata.push(value); return { asset_id: "audio-1" }; };
   h.load("features/conversation/transport").streamAnswer = (iid, tid, body, key) => { submissions.push({ iid, tid, body, key }); return { promise: Promise.resolve(), abort() {} }; };
   const { LiveRoom } = h.load("features/conversation/room"), room = new LiveRoom("session", { update() {}, finished() {} });
-  room.row = { mode: "VOICE", status: "IN_PROGRESS", conversation_features: { live_transcription: false } }; room.turn = { id: "turn-1" }; room.active = true; room.confirmed = true;
+  room.row = { mode: "VOICE", status: "IN_PROGRESS", conversation_features: { live_transcription: false, semantic_turn_completion: true } }; room.turn = { id: "turn-1" }; room.active = true; room.confirmed = true;
+  h.load("utils/api").post = async (_, body) => ({revision:body.revision, available:true, complete:true, wait_ms:3000});
   await room.listen();
-  const frames = [...Array.from({ length: 8 }, () => pcm(64, 4500)), ...Array.from({ length: 14 }, () => pcm(64, 0))];
+  room.capture.boundary.caption("我通过增加联合索引，将接口响应时间降低至两百毫秒。");
+  const frames = [...Array.from({ length: 8 }, () => pcm(64, 4500)), ...Array.from({ length: 48 }, () => pcm(64, 0))];
   for (const frame of frames) handlers.frame({ frameBuffer: frame });
   await sleep(30);
   assert.equal(submissions.length, 1); assert.equal(submissions[0].body.asset_id, "audio-1"); assert(submissions[0].key);
-  assert.equal(metadata[0].media_type, "AUDIO"); assert.equal(metadata[0].duration_ms, 1408);
+  assert.equal(metadata[0].media_type, "AUDIO"); assert.equal(metadata[0].duration_ms, 3584);
   assert.equal(Buffer.from(writes[0]).subarray(44).compare(Buffer.concat(frames.map(f => Buffer.from(f)))), 0);
   room.row.status = "PAUSED"; await room.dispose();
 });

@@ -2,6 +2,30 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { harness } = require("./helpers.cjs");
 
+for (const environment of ["trial", "release"]) {
+  test(environment + " uses one production API prefix and ignores saved development addresses", async () => {
+    const h = harness({wx: {getAccountInfoSync: () => ({miniProgram: {envVersion: environment}})}});
+    const servers = h.load("config/server.js");
+    assert.equal(servers[environment], "https://ai-ms.me");
+    assert.equal(servers.web[environment], "https://ai-ms.me");
+    // A future mistaken paste must not restore /api/api/v1.
+    servers[environment] = "https://ai-ms.me/api/";
+    servers.web[environment] = "https://ai-ms.me/api/v1/";
+    h.storage.set("interviewer.apiBaseUrl", "http://192.168.0.190:8000");
+    const api = h.load("utils/api");
+    await api.request("/auth/methods", {auth: false});
+    assert.equal(h.calls[0].url, "https://ai-ms.me/api/v1/auth/methods");
+    assert.equal(h.load("config/index.js").webBaseUrl, "https://ai-ms.me");
+    assert.equal(h.load("config/index.js").enableDevLogin, false);
+  });
+}
+
+test("development overrides also normalize pasted API paths", () => {
+  const h = harness(), api = h.load("utils/api");
+  h.storage.set("interviewer.apiBaseUrl", " http://192.168.0.190:8000/api/v1/ ");
+  assert.equal(api.apiUrl("/auth/methods"), "http://192.168.0.190:8000/api/v1/auth/methods");
+});
+
 test("authenticated requests carry the token and stable idempotency key; login stays anonymous", async () => {
   const h = harness();
   const api = h.login();

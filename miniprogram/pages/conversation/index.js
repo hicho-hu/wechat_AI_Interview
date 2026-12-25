@@ -6,9 +6,9 @@ const permissions = require("../../utils/permissions.js");
 const { LiveRoom } = require("../../features/conversation/room.js");
 const { leaveGuard } = require("../../utils/leaveGuard.js");
 const ended = row => row && ["FINISHING", "COMPLETED", "REPORT_FAILED", "CANCELLED"].includes(row.status);
-const phases = { preparing: "正在准备首问", ready: "准备开始", paused: "面试已暂停", questioning: "面试官正在提问", listening: "正在聆听，请直接回答", speaking: "正在聆听您的回答", processing: "正在分析，准备追问", closing: "本次面试结束", cancelled: "面试已取消" };
+const phases = { preparing: "正在准备首问", ready: "准备开始", paused: "面试已暂停", questioning: "面试官正在提问", listening: "正在聆听，请直接回答", speaking: "正在聆听您的回答", thinking: "我在聆听，您可以继续思考和补充", processing: "正在分析，准备追问", closing: "本次面试结束", cancelled: "面试已取消" };
 Page({
-  data: { loading: true, busy: false, phase: "preparing", phaseLabel: phases.preparing, interview: null, question: null, caption: "", error: "", notice: "", cameraEnabled: false, cameraReady: false, remaining: "", closing: "", permissionIssue: null, avatarUrl: "", bargeEnabled: false, loadingMask: true, loadingText: "正在连接面试", waitingSeconds: 0, statusBarHeight: 24, navBarHeight: 44 },
+  data: { loading: true, busy: false, phase: "preparing", phaseLabel: phases.preparing, interview: null, question: null, caption: "", error: "", notice: "", cameraEnabled: false, cameraReady: false, remaining: "", closing: "", permissionIssue: null, avatarUrl: "", bargeEnabled: false, canCompleteAnswer: false, limitReached: false, videoWarning: "", loadingMask: true, loadingText: "正在连接面试", waitingSeconds: 0, statusBarHeight: 24, navBarHeight: 44 },
   onLoad(options) {
     this._alive = true; this._visible = false; this._id = options.id || ""; this._leaveGuard = leaveGuard();
     try {
@@ -25,7 +25,7 @@ Page({
     if (!this._alive) return;
     const row = this.data.interview, phase = this.data.phase;
     this._leaveGuard.set(this._visible && !this._leaving && !!this._id && !!api.session() && (!!row || this.data.loading) && !ended(row) && phase !== "closing");
-    const loadingMask = !this.data.error && !this.data.permissionIssue && (this.data.loading || phase === "preparing" || phase === "processing" || (this.data.busy && !this._room.active));
+    const loadingMask = !this.data.error && !this.data.permissionIssue && (this.data.loading || phase === "preparing" || (this.data.busy && !this._room.active));
     const loadingText = this.data.loading ? "正在连接面试" : phase === "preparing" ? "正在生成面试官首问" : phase === "processing" ? "正在分析回答，生成下一问" : "正在连接音视频";
     if (loadingMask && !this._waitingSince) this._waitingSince = Date.now();
     if (!loadingMask) this._waitingSince = 0;
@@ -55,6 +55,7 @@ Page({
     if (!this._alive) return;
     this.syncUi();
     const room = this._room, row = room?.row;
+    room?.checkIdle();
     if (!row?.config) return;
     const elapsed = (row.elapsed_seconds || 0) + (row.status === "IN_PROGRESS" ? (Date.now() - room.synced) / 1000 : 0);
     const remaining = row.config.duration_minutes * 60 - elapsed;
@@ -83,6 +84,7 @@ Page({
   cameraError(event) {
     const error = permissions.nativeFailure(event.detail || {}, { apiName: "camera", scope: "scope.camera" });
     if (this._cameraReject) this._cameraReject(error);
+    if (this._room.active) { this._room.videoFailed(error); this.setData({ cameraReady: false }); return; }
     this._room.failCapture(error); this.setData({ cameraReady: false, permissionIssue: permissions.issue(error) }); this.syncUi();
   },
   async pause() { try { await this._room.pause(); } catch (e) { this.setData({ error: e.message }); this.syncUi(); } },
@@ -103,6 +105,9 @@ Page({
     } catch (e) { this._leaving = false; this.setData({ error: e.message }); this.syncUi(); }
   },
   interrupt() { this._room.interruptQuestion(); },
+  completeAnswer() { if (this.data.canCompleteAnswer && this._room.active) this._room.endSpeech().catch(e => { this.setData({ error: e.message }); this.syncUi(); }); },
+  continueThinking() { this._room.continueThinking(); },
+  skipQuestion() { this._room.skipQuestion().catch(e => { this.setData({error: e.message}); this.syncUi(); }); },
   blockTouch() {},
   async settings() { try { await permissions.openPermissionSettings(this.data.permissionIssue); } catch (e) { api.showError(e); } },
   async refresh() { this.setData({ error: "", loading: true }); this.syncUi(); try { await this._room.load(); } catch (e) { this.setData({ error: e.message }); } finally { this.setData({ loading: false }); this.syncUi(); } },

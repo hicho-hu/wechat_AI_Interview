@@ -1,4 +1,5 @@
 const servers = require("./server.js");
+const { normalizeOrigin } = require("./origin.js");
 let environment = "release";
 try {
   environment = wx.getAccountInfoSync().miniProgram.envVersion;
@@ -8,8 +9,8 @@ try {
 const development = environment === "develop";
 const config = {
   development,
-  apiBaseUrl: (servers[environment] || "").replace(/\/$/, ""),
-  webBaseUrl: ((servers.web && servers.web[environment]) || "https://ai-ms.me").replace(/\/$/, ""),
+  apiBaseUrl: normalizeOrigin(servers[environment]),
+  webBaseUrl: normalizeOrigin((servers.web && servers.web[environment]) || "https://ai-ms.me"),
   enableDevLogin: development && servers.enableDevLogin !== false,
   policyVersion: "1.0",
   requestTimeout: 30000,

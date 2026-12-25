@@ -1,4 +1,5 @@
 const config = require("../config/index.js");
+const { normalizeOrigin } = require("../config/origin.js");
 const SESSION_KEY = "interviewer.session";
 function session() {
   const value = wx.getStorageSync(SESSION_KEY);
@@ -37,11 +38,11 @@ function saveSession(result) {
 }
 function baseUrl() {
   const override = wx.getStorageSync("interviewer.apiBaseUrl");
-  return (
+  return normalizeOrigin(
     config.development && typeof override === "string" && override
       ? override
       : config.apiBaseUrl
-  ).replace(/\/$/, "");
+  );
 }
 function physicalDevice() {
   try {
@@ -137,7 +138,11 @@ function request(path, options = {}) {
         let message = /timeout/.test(detail)
           ? "请求超时，请重试。已提交的回答会保留。"
           : "连接失败，请检查网络和后端服务地址";
-        if (config.development && !/timeout/.test(detail)) {
+        if (/not in domain|合法域名|domain list/i.test(detail)) {
+          message = "请求域名校验未通过，请在微信小程序后台配置 HTTPS request 合法域名";
+        } else if (/ssl|certificate|tls/i.test(detail)) {
+          message = "HTTPS 安全连接失败，请检查服务器证书和完整证书链";
+        } else if (config.development && !/timeout/.test(detail)) {
           message = /not in domain|合法域名|domain list/i.test(detail)
             ? "请求域名校验未通过，请检查开发调试的域名校验设置或配置 HTTPS 合法域名"
             : "连接失败，无法访问 " +

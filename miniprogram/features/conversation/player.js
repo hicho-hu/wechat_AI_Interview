@@ -1,12 +1,14 @@
 const api = require("../../utils/api.js");
 class PcmPlayer {
-  constructor(onEnded, onError) {
+  constructor(onEnded, onError, onStarted = () => {}) {
+    this.onStarted = onStarted;
     this.onEnded = onEnded; this.onError = onError; this.nodes = new Set(); this.epoch = 0;
     this.audio = wx.createInnerAudioContext(); this.audio.obeyMuteSwitch = false;
     this.audio.onEnded(() => { if (this.mode === "url") this.complete(); });
     this.audio.onError(() => { if (this.mode === "url") this.fail("语音播放中断，已保留文字问题"); });
     if (this.audio.onStop) this.audio.onStop(() => { if (this.mode === "url") this.fail("语音通道被中断，正在恢复"); });
     if (this.audio.onCanplay) this.audio.onCanplay(() => { if (this.mode === "url") this.audio.play(); });
+    if (this.audio.onPlay) this.audio.onPlay(() => { if (this.mode === "url" && !this.started) { this.started = true; this.onStarted(); } });
   }
   async prepare() {
     if (!this.context && typeof wx.createWebAudioContext === "function") {
@@ -21,7 +23,7 @@ class PcmPlayer {
     catch (_) { this.fail("实时语音通道暂不可用，正在切换播放方式"); }
   }
   begin() {
-    this.stop(); this.mode = "pcm"; this.ended = false; this.done = false; this.endAt = 0; this.fallbackFrames = false;
+    this.stop(); this.mode = "pcm"; this.ended = false; this.done = false; this.endAt = 0; this.fallbackFrames = false; this.started = false;
     this.lastClock = 0; this.lastAdvance = Date.now(); this.startedAt = Date.now(); this.resume();
   }
   watch() { if (!this.watchTimer) this.watchTimer = setInterval(() => this.tick(), 150); }
@@ -47,11 +49,13 @@ class PcmPlayer {
     const buffer = this.context.createBuffer(1, bytes.byteLength / 2, sampleRate), target = buffer.getChannelData(0), input = new DataView(bytes);
     for (let i = 0; i < target.length; i++) target[i] = input.getInt16(i * 2, true) / 32768;
     const source = this.context.createBufferSource(); source.buffer = buffer; source.connect(this.context.destination);
-    const when = Math.max(this.context.currentTime + (this.endAt ? 0.005 : 0.06), this.endAt || 0);
+    const first = !this.endAt;
+    const when = Math.max(this.context.currentTime + (first ? 0.12 : 0.005), this.endAt || 0);
     this.endAt = when + target.length / sampleRate; this.nodes.add(source);
     const epoch = this.epoch;
     source.onended = () => { this.nodes.delete(source); try { source.disconnect(); } catch (_) {} if (epoch === this.epoch && this.ended && !this.nodes.size) this.complete(); };
     source.start(when); this.watch();
+    if (first) this.startedTimer = setTimeout(() => { if (epoch === this.epoch && this.mode === "pcm" && !this.started) { this.started = true; this.onStarted(); } }, Math.max(0, (when - this.context.currentTime) * 1000));
   }
   finish() {
     this.ended = true;
@@ -62,11 +66,11 @@ class PcmPlayer {
   complete() { if (this.done) return; this.done = true; this.mode = ""; clearInterval(this.watchTimer); this.watchTimer = null; this.onEnded(); }
   fail(message) { if (!this.mode || this.done) return; this.lastFailure = this.mode; this.stop(); this.onError(new Error(message)); }
   play(url) {
-    this.stop(); this.mode = "url"; this.done = false; this.lastClock = 0; this.lastAdvance = Date.now(); this.startedAt = Date.now();
+    this.stop(); this.mode = "url"; this.done = false; this.started = false; this.lastClock = 0; this.lastAdvance = Date.now(); this.startedAt = Date.now();
     this.audio.src = api.absoluteUrl(url); this.audio.play(); this.watch();
   }
   stop() {
-    this.epoch++; this.ended = false; this.mode = ""; this.done = true; clearInterval(this.watchTimer); this.watchTimer = null; this.audio.stop();
+    this.epoch++; this.ended = false; this.mode = ""; this.done = true; clearTimeout(this.startedTimer); clearInterval(this.watchTimer); this.watchTimer = null; this.audio.stop();
     for (const source of this.nodes) { try { source.stop(); source.disconnect(); } catch (_) {} }
     this.nodes.clear(); this.fallbackFrames = false;
   }

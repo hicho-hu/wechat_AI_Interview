@@ -1,20 +1,35 @@
 class VoiceGate {
   constructor(onSpeech, onEnd, options = {}) { this.onSpeech = onSpeech; this.onEnd = onEnd; this.options = options; this.reset(); }
-  reset() { this.active = false; this.voiced = 0; this.onset = 0; this.quiet = 0; this.elapsed = 0; this.noise = 0.003; }
+  reset() { this.active = false; this.voiced = 0; this.onset = 0; this.quiet = 0; this.elapsed = 0; this.noise = 0.003; this.limited = false; this.resumePending = false; this.resumeMs = 0; }
   push(buffer) {
     const pcm = new DataView(buffer); const count = Math.floor(pcm.byteLength / 2); if (!count) return;
     let power = 0;
     for (let n = 0; n < count; n++) { const sample = pcm.getInt16(n * 2, true) / 32768; power += sample * sample; }
     const rms = Math.sqrt(power / count), ms = count / 16;
     const voiced = rms > Math.max(0.012, this.noise * 2.8);
+    if (voiced) this.options.onVoice?.();
     this.elapsed += ms;
     if (!this.active) {
       if (!voiced) { this.noise = this.noise * 0.96 + Math.min(rms, 0.015) * 0.04; this.onset = 0; }
       else this.onset += ms;
       if (this.onset >= (this.options.onsetMs || 64)) { this.active = true; this.voiced = this.onset; this.onSpeech(); }
-    } else if (voiced) { this.voiced += ms; this.quiet = 0; }
-    else this.quiet += ms;
-    if (this.active && this.voiced >= 280 && (this.quiet >= (this.options.silenceMs || 850) || this.elapsed >= (this.options.maxMs || 170000))) this.flush();
+    } else if (voiced) {
+      if (this.quiet > 0) { this.resumePending = true; this.resumeMs = 0; }
+      if (this.resumePending) {
+        this.resumeMs += ms;
+        if (this.resumeMs >= 160) { this.resumePending = false; this.options.onResume?.(); }
+      }
+      this.voiced += ms; this.quiet = 0;
+    }
+    else { this.quiet += ms; this.resumeMs = 0; }
+    if (this.active && this.voiced >= 280) {
+      if (this.elapsed >= (this.options.maxMs || 170000) && !this.limited) {
+        this.limited = true;
+        if (this.options.onLimit) this.options.onLimit(); else this.flush();
+      } else if (this.quiet >= (this.options.silenceMs || (this.options.onPause ? 400 : 850))) {
+        if (this.options.onPause) this.options.onPause(this.quiet); else this.flush();
+      }
+    }
     if (this.options.onLevel) this.options.onLevel(Math.min(1, rms * 10));
   }
   flush() { if (!this.active || this.voiced < 280) return false; this.active = false; this.onEnd(); return true; }

@@ -45,7 +45,7 @@ function drain() {
       try {
         // A stable ticket lets retries complete the same asset after a timeout.
         await upload(job.media.path, { media_type: "VIDEO", filename: "answer.mp4", content_type: "video/mp4", interview_id: job.interviewId, turn_id: job.turnId, duration_ms: job.durationMs }, null, {
-          complete: { audio_asset_id: job.audioAssetId }, ticket: job.ticket,
+          complete: { audio_asset_id: job.audioAssetId, defer_processing: true }, ticket: job.ticket,
           onTicket: ticket => { if (api.session()?.user.uid !== job.uid) throw new Error("登录状态已改变"); job.ticket = ticket; wx.setStorageSync(key, job); },
           onRequest: task => { currentPut = task; if (conversationActive) task.abort(); },
         });

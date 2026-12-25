@@ -27,14 +27,16 @@ test("voice during a provisional question stops playback and submits only after 
   h.load("features/conversation/transport").streamAnswer=(iid,tid,body,key)=>{calls.push({iid,tid,body,key});return{promise:Promise.resolve(),abort(){}};};
   const {LiveRoom}=h.load("features/conversation/room"),room=new LiveRoom("live",{update(){},finished(){}});
   const q={id:"provisional-turn",question:"请说明你的方案",status:"WAITING_ANSWER"};
-  room.row={id:"live",status:"IN_PROGRESS",mode:"VOICE",current_question:{id:"previous-turn"},conversation_features:{live_transcription:false}};room.turn=q;room.confirmed=false;room.active=true;room.duplex=true;room.audioDone=false;
+  room.row={id:"live",status:"IN_PROGRESS",mode:"VOICE",current_question:{id:"previous-turn"},conversation_features:{live_transcription:false,semantic_turn_completion:true}};room.turn=q;room.confirmed=false;room.active=true;room.duplex=true;room.audioDone=false;
+  h.load("utils/api").post=async(_,body)=>({revision:body.revision,available:true,complete:true,wait_ms:1200});
   native.stop=()=>setTimeout(()=>native.handlers.stop({}),40);
   room.player.play("/question.wav");await room.listen(true);
   for(let n=0;n<6;n++)native.handlers.frame({frameBuffer:pcm(64,5000)});
   assert.equal(room.bargedTurn,q.id);assert.equal(room.player.mode,"");
-  for(let n=0;n<14;n++)native.handlers.frame({frameBuffer:pcm(64,0)});
-  await wait(20);assert.equal(calls.length,0);assert(room.deferredAnswer);
-  room.committed({...room.row,current_question:q});await wait(80);
+  room.capture.boundary.caption("我采用版本号控制并发写入，冲突时重试，从而避免覆盖新数据。");
+  for(let n=0;n<30;n++)native.handlers.frame({frameBuffer:pcm(64,0)});
+  await wait(20);assert.equal(calls.length,0);assert(room.capture);
+  room.committed({...room.row,current_question:q});native.handlers.frame({frameBuffer:pcm(64,0)});await wait(80);
   assert.equal(calls.length,1);assert.equal(calls[0].tid,q.id);assert.equal(calls[0].body.asset_id,"accepted-audio");
   room.row.status="PAUSED";await room.dispose();
 });
@@ -50,10 +52,10 @@ test("the page back button confirms even at the root, and cancellation keeps the
   await p.back();assert.equal(dialogs,1);assert.equal(navigated,0);assert.equal(paused,0);
   confirm=true;await p.back();assert.equal(dialogs,2);assert.equal(paused,1);assert.equal(navigated,1);
 });
-test("preparation and next-question generation show a blocking loading layer that clears on success or error",()=>{
+test("initial preparation blocks navigation while next-question generation permits spoken supplements",()=>{
   const h=harness({wx:{getRecorderManager:()=>recording(),createInnerAudioContext:()=>audio()}});h.login();const p=page(h);p.onLoad({id:"interview"});p._visible=true;
   p.setData({loading:false,phase:"preparing",interview:{status:"PREPARING"}});p.syncUi();assert.equal(p.data.loadingMask,true);assert.match(p.data.loadingText,/首问/);
   p._room.active=true;p.setData({phase:"questioning"});p.syncUi();assert.equal(p.data.loadingMask,false);
-  p.setData({phase:"processing"});p.syncUi();assert.equal(p.data.loadingMask,true);assert.match(p.data.loadingText,/下一问/);
+  p.setData({phase:"processing"});p.syncUi();assert.equal(p.data.loadingMask,false);assert.match(p.data.loadingText,/下一问/);
   p.setData({error:"网络连接中断"});p.syncUi();assert.equal(p.data.loadingMask,false);
 });
