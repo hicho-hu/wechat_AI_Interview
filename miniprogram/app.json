@@ -12,13 +12,14 @@
     "pages/orders/index",
     "pages/settings/index",
     "pages/policy/index",
-    "pages/resume-import/index",
     "pages/conversation/index",
     "pages/share/index",
     "pages/share-create/index",
     "pages/challenge/index",
     "pages/growth/index",
-    "pages/library/index"
+    "pages/library/index",
+    "pages/account/index",
+    "pages/web/index"
   ],
   "window": {
     "navigationBarTitleText": "天天AI面试",
@@ -38,6 +39,10 @@
         "text": "练习"
       },
       {
+        "pagePath": "pages/library/index",
+        "text": "真题实操"
+      },
+      {
         "pagePath": "pages/history/index",
         "text": "记录"
       },
@@ -51,7 +56,8 @@
     "app-icon": "/components/app-icon/index",
     "state-card": "/components/state-card/index",
     "legal-footer": "/components/legal-footer/index",
-    "copy-fallback": "/components/copy-fallback/index"
+    "copy-fallback": "/components/copy-fallback/index",
+    "experience-feedback": "/components/experience-feedback/index"
   },
   "__usePrivacyCheck__": true,
   "style": "v2",

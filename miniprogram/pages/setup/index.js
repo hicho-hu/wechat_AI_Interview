@@ -533,7 +533,7 @@ Page({
           duration_minutes: this.data.duration,
           difficulty: this.data.difficulty,
           question_count: this.data.count,
-          language: this.data.language,
+          language: "zh-CN",
           interview_type: this.data.type,
           allow_follow_up: this.data.followUp,
         },

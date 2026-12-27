@@ -84,7 +84,6 @@
       <view class="label field-label"><text class="label-text">面试语言</text></view >
       <view class="chips" >
         <button class="chip {{language === 'zh-CN' ? 'active' : ''}}" data-field="language" data-value="zh-CN" bindtap="select" ><text class="button-label">中文</text></button >
-        <button class="chip {{language === 'en-US' ? 'active' : ''}}" data-field="language" data-value="en-US" bindtap="select" ><text class="button-label">English</text></button>
       </view >
       <view class="divider">
       </view >

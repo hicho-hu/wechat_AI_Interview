@@ -125,16 +125,18 @@ button.hero-button {
   margin-top: 5rpx;
 }
 .mode-grid {
-  display: flex;
-  gap: 20rpx;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16rpx;
 }
 .mode-card {
   flex: 1;
   background: #fff;
   border: 1rpx solid #e8ecdf;
   border-radius: 24rpx;
-  padding: 26rpx 23rpx;
+  padding: 24rpx 18rpx;
   min-width: 0;
+  box-sizing: border-box;
 }
 .video-card {
   background: #f1efe9;
@@ -155,7 +157,8 @@ button.hero-button {
 }
 .mode-title {
   font-weight: 600;
-  font-size: 29rpx;
+  font-size: 26rpx;
+  white-space: nowrap;
   display: flex;
   justify-content: space-between;
   margin-bottom: 6rpx;
@@ -237,3 +240,11 @@ button.hero-button {
 .member-strip-detail{font-size:20rpx;color:#788473;margin-top:3rpx;line-height:1.5}
 .member-strip--vip .member-strip-title{color:#594018}
 .member-strip--vip .member-strip-detail{color:#896b32}
+
+.web-entry-card{display:flex;align-items:center;justify-content:space-between;gap:20rpx;padding:24rpx 28rpx;margin-top:26rpx;background:#fff;border:1rpx solid #dfe7d7;border-radius:22rpx}.web-entry-copy{flex:1;min-width:0}.web-entry-title{font-size:28rpx;font-weight:650;color:#31573e;line-height:1.5}.web-entry-description{font-size:22rpx;color:#8d9985;line-height:1.7;margin-top:6rpx;overflow-wrap:anywhere}.web-entry-arrow{font-size:38rpx;color:#426a48;flex:none}
+
+button.web-copy{width:auto;flex:none;min-height:58rpx;font-size:22rpx;line-height:1.5;padding:10rpx 15rpx;margin:0;background:#edf3e5;color:#466647;border-radius:12rpx}
+
+.voice-card { background: #edf4e4; border-color: #dce8cd; }
+.voice-card .mode-symbol { background: #e0ebd2; }
+.mode-card .sub { font-size: 22rpx; line-height: 1.6; white-space: nowrap; }

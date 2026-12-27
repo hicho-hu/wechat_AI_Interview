@@ -8,11 +8,25 @@ Page({
     user: null,
     avatarUrl: "",
     initial: "你",
-    isVip: false, vipExpiry: "", membershipLabel: "普通用户",
+    isVip: false,
+    vipExpiry: "",
+    membershipLabel: "普通用户",
     error: "",
     expiry: "",
     balances: [],
     menus: [
+      {
+        icon: "home",
+        name: "前往完整版",
+        page: "web",
+        hint: "打开 ai-ms.me，账号与权益互通",
+      },
+      {
+        icon: "user",
+        name: "个人资料与账号",
+        page: "account",
+        hint: "编辑头像、昵称与绑定手机号",
+      },
       {
         icon: "file",
         name: "我的简历",
@@ -30,7 +44,7 @@ Page({
     ],
   },
   onShow() {
-    ui.selectTab(this, 2);
+    ui.selectTab(this, 3);
     this.load();
   },
   async onPullDownRefresh() {
@@ -41,11 +55,17 @@ Page({
     const loggedIn = !!api.session();
     this.setData({ loggedIn, error: "" });
     if (!loggedIn) {
-      this.setData({ user: null, avatarUrl: "", balances: [], ...membershipView(null) });
+      this.setData({
+        user: null,
+        avatarUrl: "",
+        balances: [],
+        ...membershipView(null),
+      });
       return;
     }
     try {
       const user = await api.request("/users/me");
+      api.updateUser(user);
       const credits = user.interview_credits || {};
       this.setData({
         user,
@@ -67,10 +87,16 @@ Page({
     wx.navigateTo({ url: "/pages/login/index" });
   },
   open(e) {
-    if (e.currentTarget.dataset.page === "settings" || api.ensureLogin())
+    if (
+      ["web", "settings"].includes(e.currentTarget.dataset.page) ||
+      api.ensureLogin()
+    )
       wx.navigateTo({
         url: "/pages/" + e.currentTarget.dataset.page + "/index",
       });
+  },
+  editProfile() {
+    if (api.ensureLogin()) wx.navigateTo({ url: "/pages/account/index" });
   },
   async editNickname() {
     const result = await new Promise((resolve) =>
@@ -102,6 +128,10 @@ Page({
   history() {
     wx.switchTab({ url: "/pages/history/index" });
   },
-  shareFriend() { sharing.create("INVITE"); },
-  growth() { if (api.ensureLogin()) wx.navigateTo({ url: "/pages/growth/index" }); },
+  shareFriend() {
+    sharing.create("INVITE");
+  },
+  growth() {
+    if (api.ensureLogin()) wx.navigateTo({ url: "/pages/growth/index" });
+  },
 });

@@ -25,6 +25,7 @@
     </view>
     <button class="primary hero-button" bindtap="start" data-mode="VOICE"><app-icon name="mic" tone="light" size="32" /><text class="button-label">开始面试</text><text class="button-arrow" >↗</text ></button>
   </view>
+  <view class="web-entry-card" bindtap="web" role="button" aria-label="前往完整版"><view class="web-entry-copy"><view class="web-entry-title">前往完整版</view><view class="web-entry-description">ai-ms.me · 与小程序共用账号和权益</view></view><view class="web-entry-arrow">↗</view><button class="web-copy" catchtap="copyWeb">复制网址</button></view>
   <view wx:if="{{loggedIn}}" class="metrics" >
     <view >
       <view class="metric-number">{{total}}</view >
@@ -63,11 +64,19 @@
         </view >
         <view class="sub">整理回答思路</view >
       </view >
+      <view class="mode-card voice-card" bindtap="start" data-mode="VOICE" >
+        <view class="mode-symbol">
+          <app-icon name="mic" size="38" />
+        </view >
+        <view class="mode-title">语音面试<text>↗</text>
+        </view >
+        <view class="sub">练习临场表达</view >
+      </view >
       <view class="mode-card video-card" bindtap="start" data-mode="VIDEO" >
         <view class="mode-symbol">
           <app-icon name="video" size="38" />
         </view >
-        <view class="mode-title">视频模拟<text>↗</text>
+        <view class="mode-title">视频面试<text>↗</text>
         </view >
         <view class="sub">练习镜头表达</view >
       </view >

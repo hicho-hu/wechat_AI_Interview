@@ -124,7 +124,6 @@ Page({
     } catch (e) { this._leaving = false; this.setData({ error: e.message }); this.syncUi(); }
   },
   interrupt() { this._room.interruptQuestion(); },
-  completeAnswer() { if (this.data.canCompleteAnswer && this._room.active) this._room.endSpeech().catch(e => { this.setData({ error: e.message }); this.syncUi(); }); },
   async continueThinking() { try { await this._room.continueThinking(); } catch (e) { if (this._alive) {this.setData({error: e.message});this.syncUi();} } },
   skipQuestion() { this._room.skipQuestion().catch(e => { this.setData({error: e.message}); this.syncUi(); }); },
   blockTouch() {},

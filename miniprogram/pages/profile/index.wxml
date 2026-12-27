@@ -1,11 +1,11 @@
 <view class="page tab-page profile-page" >
   <view wx:if="{{loggedIn && user}}" class="profile-header row gap" >
-    <view class="avatar member-avatar {{isVip ? 'member-avatar--vip' : ''}}">
+    <view bindtap="editProfile" class="avatar member-avatar {{isVip ? 'member-avatar--vip' : ''}}">
       <image wx:if="{{avatarUrl}}" class="member-avatar-image" src="{{avatarUrl}}" mode="aspectFill" />
       <text wx:else>{{initial}}</text><text wx:if="{{isVip}}" class="vip-corner">VIP</text>
     </view>
     <view class="flex" >
-      <view class="nickname" bindtap="editNickname" >
+      <view class="nickname" bindtap="editProfile" >
         <text class="nickname-text">{{user.nickname}}</text>
         <app-icon name="edit" size="26" />
       </view >

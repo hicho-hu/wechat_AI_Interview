@@ -39,8 +39,10 @@ test("ASR final is a sentence marker and needs an independent semantic verdict",
   let ended = 0;
   const manager = new AnswerBoundary(async () => null, () => ended++);
   manager.caption("我已经说明了方案。", false);
-  manager.prediction("我已经说明了方案。", {available:true, complete:true, wait_ms:800}); manager.pause(2000);
+  manager.prediction("我已经说明了方案。", {available:true, complete:true, wait_ms:800}); manager.pause(500);
   assert.equal(ended, 0);
+  manager.pause(2000);
+  assert.equal(ended, 1);
   manager.caption("我已经说明了方案。", true); assert.equal(ended, 1);
 });
 
@@ -101,4 +103,39 @@ test("native encoders serialize across rounds, without racing a previous export"
   await a.start();const next=b.start();await tick();assert.equal(recorders.length,1);
   const firstStop=a.stop();await tick();recorders[0].finish();await firstStop;await next;assert.equal(recorders.length,2);
   const secondStop=b.stop();await tick();recorders[1].finish();await secondStop;
+});
+
+test("a failed semantic request retries automatically without a submit button", async () => {
+  const h=harness(), {AnswerBoundary}=h.load("features/conversation/boundary");let calls=0,ended=0;
+  const manager=new AnswerBoundary(async body=>{if(++calls===1)throw new Error("synthetic timeout");return {revision:body.revision,available:true,complete:true,wait_ms:1200};},()=>ended++);
+  manager.caption("优化后响应时间从两秒降低到两百毫秒。");manager.pause(1200);await tick();assert.equal(ended,0);
+  manager.pause(2000);await tick();assert.equal(calls,1);manager.pause(3000);await tick();assert.equal(ended,1);
+});
+
+test("the first resumed voice frame invalidates a delayed judgment", async () => {
+  const h=harness(), {AnswerBoundary}=h.load("features/conversation/boundary");let finish,ended=0;
+  const manager=new AnswerBoundary(body=>new Promise(resolve=>{finish=()=>resolve({revision:body.revision,available:true,complete:true,wait_ms:800});}),()=>ended++);
+  manager.caption("我采用了缓存方案。");manager.pause(1500);await tick();manager.activity();finish();await tick();manager.pause(5000);assert.equal(ended,0);
+});
+
+test("recovery cannot commit a snapshot after the candidate resumes speaking", () => {
+  const h=harness(), {AnswerBoundary}=h.load("features/conversation/boundary");let ended=0;
+  const manager=new AnswerBoundary(async()=>null,()=>ended++);manager.caption("我用索引降低了查询耗时。");manager.invalidateTranscript();manager.pause(3000);
+  const old=manager.checkpoint();manager.activity();assert.equal(manager.recover(old,{transcript:"我用索引降低了查询耗时。",available:true,complete:true,wait_ms:800}),false);
+  manager.pause(3000);const revision=manager.checkpoint();assert.equal(manager.recover(revision,{revision,transcript:"我用索引降低了查询耗时。",available:true,complete:true,wait_ms:800}),true);assert.equal(ended,1);
+});
+
+for (const mode of ["VOICE", "VIDEO"]) test(mode+" automatically recovers a missing transcript while keeping the recorder running", async () => {
+  const {hooks,recorder}=nativeRecording(),updates=[],submissions=[];
+  const h=harness({wx:{env:{USER_DATA_PATH:"/synthetic"},getRecorderManager:()=>recorder,createInnerAudioContext:()=>({onEnded(){},onError(){},stop(){},destroy(){}}),getFileSystemManager:()=>({writeFile:o=>o.success(),unlink(){}})}});h.login();
+  h.load("features/conversation/video").VideoCapture=class{start(){return Promise.resolve();}stop(){return Promise.resolve(null);}};
+  h.load("utils/upload").upload=async()=>({asset_id:"snapshot"});
+  h.load("utils/api").post=async(path,body)=>path.endsWith("answer-boundary")?{revision:body.revision,transcript:"我通过联合索引把响应时间降低到两百毫秒。",available:true,complete:true,wait_ms:1200}:{};
+  h.load("features/conversation/transport").streamAnswer=(i,t,body)=>{submissions.push(body);return{promise:Promise.resolve(),abort(){}};};
+  const {LiveRoom}=h.load("features/conversation/room"),room=new LiveRoom("live",{update:v=>updates.push(v),finished(){}});
+  room.row={id:"live",mode,status:"IN_PROGRESS",current_question:{id:"one"},conversation_features:{live_transcription:false,semantic_turn_completion:true}};room.turn={id:"one",turn_no:1};room.active=true;room.confirmed=true;
+  await room.listen();for(let i=0;i<10;i++)hooks.frame({frameBuffer:pcm(64,5000)});
+  for(let i=0;i<42;i++)hooks.frame({frameBuffer:pcm(64)});await tick();await tick();
+  assert.equal(submissions.length,1);assert(updates.some(v=>v.caption?.includes("联合索引")));assert(recorder.starts>=1);
+  room.row.status="PAUSED";await room.dispose();
 });

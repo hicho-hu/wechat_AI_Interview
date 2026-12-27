@@ -264,7 +264,7 @@ class LiveRoom {
           if (this.capture !== c || c.stopping || !this.active || !c.userSpoken) return;
           if (state === "unavailable") {
             c.boundaryUnavailable = true;
-            this.update({ notice: "自动判断暂不可用，您可以继续回答，说完后点击“回答完毕”。", canCompleteAnswer: true });
+            this.update({ notice: "正在自动重试回答判断，请继续自然作答，录音会保留。", canCompleteAnswer: true });
           } else {
             this.phase(state, { canCompleteAnswer: true });
           }
@@ -279,11 +279,12 @@ class LiveRoom {
           // recording, and check only after it becomes the current stored turn.
           if (!c.awaitingNext && this.confirmed && (!this.working || c.supplementFor)) {
             c.boundary.pause(quiet);
+            this.recoverTranscript(c, quiet);
             if (!c.boundaryRequested && quiet >= 400) { c.boundaryRequested = true; c.live?.requestBoundary(); }
           }
         },
         onLimit: () => {
-          this.pause().then(() => this.update({ notice: "本轮录音已达到时长上限并保存，请确认后提交当前回答。", limitReached: true })).catch(error => this.error(error));
+          this.pause().then(() => this.update({ notice: "单轮录音达到时长限制，已暂停并保留录音。", limitReached: true })).catch(error => this.error(error));
         },
       });
       this.capture = c;
@@ -304,7 +305,7 @@ class LiveRoom {
       c.videoStart = c.video.start();
       c.videoStart.catch(error => this.videoFailed(error, c));
     }
-    this.phase("speaking", { notice: c.awaitingNext || c.supplementFor ? "正在记录您对上一问的补充" : c.monitorQuestion ? "已停止播报，正在聆听您的回答" : c.boundaryUnavailable || !c.live ? "实时识别暂不可用，您可以继续回答，说完后点击“回答完毕”。" : "", canCompleteAnswer: true, limitReached: false });
+    this.phase("speaking", { notice: c.awaitingNext || c.supplementFor ? "正在记录您对上一问的补充" : c.monitorQuestion ? "已停止播报，正在聆听您的回答" : c.boundaryUnavailable || !c.live ? "语音识别正在自动恢复，请正常回答，无需提交。" : "", canCompleteAnswer: true, limitReached: false });
   }
   startTranscription(c) {
     if (c.live || c.awaitingNext || !this.row.conversation_features.live_transcription) return;
@@ -312,10 +313,35 @@ class LiveRoom {
       c.boundary.caption(text, final);
       if (this.capture === c && (final || Date.now() - (c.captionAt || 0) > 120)) { c.captionAt = Date.now(); this.update({ caption: text }); }
     }, () => {
-      c.boundaryUnavailable = true;
-      if (this.capture === c && c.userSpoken) this.update({ notice: "实时识别暂不可用，录音继续保留，说完后可点击“回答完毕”。", canCompleteAnswer: true });
+      c.boundaryUnavailable = true; c.boundary.invalidateTranscript();
+      if (this.capture === c && c.userSpoken) this.update({ notice: "语音识别正在自动恢复，请正常回答，无需提交。", canCompleteAnswer: true });
     }, (text, value) => { if (this.capture === c) c.boundary.prediction(text, value); }, c.supplementFor);
     c.live?.push(joinPcm(c.frames).buffer);
+  }
+  async recoverTranscript(c, quiet) {
+    if (!c.boundary.needsTranscript || c.recovering || quiet < 2500 || Date.now() < (c.recoveryAt || 0) ||
+        this.capture !== c || c.stopping || !this.active || !this.valid() || !c.userSpoken || c.awaitingNext) return;
+    const revision = c.boundary.checkpoint(), pcm = joinPcm(c.frames), durationMs = Math.round(pcm.byteLength / 32);
+    if (durationMs < 280) return;
+    c.recovering = true;
+    const path = wx.env.USER_DATA_PATH + "/recovery-" + api.nonce() + ".wav";
+    try {
+      await writeWav(path, pcm);
+      const ticket = await upload(path, {filename: "recovery.wav", content_type: "audio/wav", media_type: "AUDIO", interview_id: this.id, turn_id: c.turnId, duration_ms: durationMs}, () => {});
+      if (this.capture !== c || c.stopping || !this.active || !this.valid() || c.boundary.checkpoint() !== revision) return;
+      const result = await api.post(this.path("/turns/" + encodeURIComponent(c.turnId) + "/answer-boundary"), {
+        transcript: "", asset_id: ticket.asset_id, revision, silence_ms: Math.min(180000, Math.round(quiet)),
+        ...(c.supplementFor ? {supplement_to_turn_id: c.supplementFor} : {}),
+      }, {timeout: 20000});
+      if (this.capture === c && !c.stopping && this.active && this.valid() && c.boundary.recover(revision, result)) {
+        this.update({caption: result.transcript, notice: ""});
+      }
+    } catch (_) {
+      if (this.capture === c && !c.stopping && this.active && this.valid()) this.update({notice: "识别服务正在恢复，回答会保留，请继续自然作答。"});
+    } finally {
+      c.recovering = false; c.recoveryAt = Date.now() + 6000;
+      wx.getFileSystemManager().unlink({filePath: path, fail() {}});
+    }
   }
   videoFailed(error, c = this.capture) {
     if (!c || c.videoFailed) return;

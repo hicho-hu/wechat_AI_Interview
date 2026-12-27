@@ -18,7 +18,7 @@ Page({
     hasMore: false,
   },
   onShow() {
-    ui.selectTab(this, 1);
+    ui.selectTab(this, 2);
     this.load(true);
   },
   async onPullDownRefresh() {

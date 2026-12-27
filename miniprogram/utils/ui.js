@@ -1,3 +1,4 @@
+const { parseDate } = require("./date.js");
 const modes = { TEXT: "文字面试", VOICE: "语音面试", VIDEO: "视频面试" };
 const statuses = {
   DRAFT: "准备中",
@@ -12,11 +13,7 @@ const statuses = {
   CANCELLED: "已取消",
 };
 function dateText(value) {
-  if (!value) return "";
-  const normalized = /Z$|[+-]\d\d:\d\d$/.test(value)
-    ? value
-    : value.replace(" ", "T") + "Z";
-  const d = new Date(normalized);
+  const d = parseDate(value);
   return Number.isNaN(d.getTime())
     ? ""
     : `${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;

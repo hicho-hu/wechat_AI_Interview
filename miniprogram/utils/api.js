@@ -27,7 +27,12 @@ function clearSession() {
     });
 }
 function saveSession(result) {
-  if (!result || !result.access_token || !result.user || !(result.expires_in > 0))
+  if (
+    !result ||
+    !result.access_token ||
+    !result.user ||
+    !(result.expires_in > 0)
+  )
     throw new Error("登录尚未完成，请先验证手机号");
   wx.removeStorageSync("interviewer.wechatPending");
   wx.setStorageSync(SESSION_KEY, {
@@ -36,17 +41,25 @@ function saveSession(result) {
     expiresAt: Date.now() + result.expires_in * 1000 - 30000,
   });
 }
+function updateUser(user) {
+  const current = session();
+  if (!current || String(current.user.uid) !== String(user.uid)) return false;
+  wx.setStorageSync(SESSION_KEY, { ...current, user });
+  return true;
+}
 function baseUrl() {
   const override = wx.getStorageSync("interviewer.apiBaseUrl");
   return normalizeOrigin(
     config.development && typeof override === "string" && override
       ? override
-      : config.apiBaseUrl
+      : config.apiBaseUrl,
   );
 }
 function physicalDevice() {
   try {
-    const device = wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync();
+    const device = wx.getDeviceInfo
+      ? wx.getDeviceInfo()
+      : wx.getSystemInfoSync();
     return device.platform === "ios" || device.platform === "android";
   } catch (_) {
     return false;
@@ -60,7 +73,9 @@ function apiUrl(path) {
   if (
     config.development &&
     physicalDevice() &&
-    /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(base)
+    /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(
+      base,
+    )
   )
     throw new Error(
       "真机不能通过 localhost 访问电脑，请在登录页的开发连接设置中填写电脑的局域网地址",
@@ -117,7 +132,8 @@ function request(path, options = {}) {
           resolve(body.data);
           return;
         }
-        if (response.statusCode === 401 && options.auth !== false) clearSession();
+        if (response.statusCode === 401 && options.auth !== false)
+          clearSession();
         reject(
           Object.assign(
             new Error(
@@ -139,7 +155,8 @@ function request(path, options = {}) {
           ? "请求超时，请重试。已提交的回答会保留。"
           : "连接失败，请检查网络和后端服务地址";
         if (/not in domain|合法域名|domain list/i.test(detail)) {
-          message = "请求域名校验未通过，请在微信小程序后台配置 HTTPS request 合法域名";
+          message =
+            "请求域名校验未通过，请在微信小程序后台配置 HTTPS request 合法域名";
         } else if (/ssl|certificate|tls/i.test(detail)) {
           message = "HTTPS 安全连接失败，请检查服务器证书和完整证书链";
         } else if (config.development && !/timeout/.test(detail)) {
@@ -155,7 +172,9 @@ function request(path, options = {}) {
   });
 }
 function nonce() {
-  return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
+  return (
+    Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12)
+  );
 }
 function actionKey(scope, payload = {}) {
   const owner = session();
@@ -164,7 +183,12 @@ function actionKey(scope, payload = {}) {
   for (let i = 0; i < raw.length; i++)
     hash = Math.imul(hash ^ raw.charCodeAt(i), 16777619) >>> 0;
   const storage =
-    "interviewer.key." + (owner ? owner.user.uid : "guest") + "." + scope + "." + hash;
+    "interviewer.key." +
+    (owner ? owner.user.uid : "guest") +
+    "." +
+    scope +
+    "." +
+    hash;
   let key = wx.getStorageSync(storage);
   if (!key) {
     key = "wx-" + nonce();
@@ -191,6 +215,7 @@ module.exports = {
   post,
   session,
   saveSession,
+  updateUser,
   clearSession,
   ensureLogin,
   showError,

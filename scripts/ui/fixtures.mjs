@@ -36,7 +36,8 @@ const question = {
 const review = {
   turn_id: "ui-turn",
   no: 1,
-  summary: "回答提到了项目背景和优化方法，可以进一步补充你的个人贡献和具体衡量方式。",
+  summary:
+    "回答提到了项目背景和优化方法，可以进一步补充你的个人贡献和具体衡量方式。",
   turn: {
     question: question.question,
     transcript:
@@ -91,7 +92,9 @@ function scenario(name, page, patch = {}, tab = -1) {
 const readyResume = {
   id: "resume",
   filename:
-    "个人简历_高级后端工程师_" + "PythonJavaDistributedSystems".repeat(4) + ".pdf",
+    "个人简历_高级后端工程师_" +
+    "PythonJavaDistributedSystems".repeat(4) +
+    ".pdf",
   sizeLabel: "352 KB",
   dateLabel: "12月6日 10:30",
   parse_status: "READY",
@@ -188,7 +191,12 @@ export const scenarios = [
     0,
   ),
   scenario("history-empty", "history", { loggedIn: true }, 1),
-  scenario("history-pagination", "history", { loggedIn: true, hasMore: true, items: [interview], total: 24 }, 1),
+  scenario(
+    "history-pagination",
+    "history",
+    { loggedIn: true, hasMore: true, items: [interview], total: 24 },
+    1,
+  ),
   scenario(
     "history-long-title",
     "history",
@@ -300,7 +308,8 @@ export const scenarios = [
     existingPhone: true,
   }),
   scenario("login-error", "login", {
-    error: "连接失败，无法访问 http://192.168.0.190:8000。请确认手机与电脑网络互通。",
+    error:
+      "连接失败，无法访问 http://192.168.0.190:8000。请确认手机与电脑网络互通。",
   }),
   scenario("login-wechat-unconfigured", "login", {
     wechatUnavailable: true,
@@ -319,7 +328,8 @@ export const scenarios = [
         statusLabel: "解析失败",
         available: false,
         task_id: "task",
-        error_message: "文件无法提取文字，请重新导出为可复制文字的 PDF 后再上传。",
+        error_message:
+          "文件无法提取文字，请重新导出为可复制文字的 PDF 后再上传。",
       },
     ],
   }),
@@ -334,7 +344,6 @@ export const scenarios = [
     ),
   }),
   scenario("resumes-selecting", "resumes", { loading: false, selecting: true }),
-  scenario("resume-import-error", "resume-import", { src: "https://ai-ms.me/resume-upload?expected_uid=10000001", error: "上传页面暂时无法打开，请重试或复制链接到浏览器中上传。" }),
   scenario("membership", "membership", {
     loading: false,
     items: products,
@@ -387,8 +396,14 @@ export const scenarios = [
     text: review.turn.transcript,
   }),
   scenario("session-recording", "session", {
-    loading: false, interview, question, inputMode: "VOICE", recording: true,
-    recordingTime: "00:12", remaining: "12:30", elapsed: "02:30",
+    loading: false,
+    interview,
+    question,
+    inputMode: "VOICE",
+    recording: true,
+    recordingTime: "00:12",
+    remaining: "12:30",
+    elapsed: "02:30",
   }),
   scenario("session-record", "session", {
     loading: false,
@@ -461,29 +476,362 @@ export const scenarios = [
 ];
 
 scenarios.push(
-  ...["ready","questioning","listening","speaking","processing","paused","closing"].map(phase => scenario("continuous-voice-"+phase,"conversation",{loading:false,phase,phaseLabel:"正在聆听您的回答",interview,question,remaining:"12:30",caption:phase==="speaking"?review.turn.transcript:"",closing:"感谢您参加本次面试，我们将根据本次作答形成完整复盘。"})),
-  scenario("continuous-video","conversation",{loading:false,phase:"speaking",phaseLabel:"正在聆听您的回答",interview:{...interview,mode:"VIDEO"},question,remaining:"12:30",cameraEnabled:true,cameraReady:true,caption:review.turn.transcript}),
-  scenario("share-report-preview","share-create",{scene:"REPORT",snapshot:{title:"我的 AI 面试成绩出炉了，来试试你能拿多少分",nickname:user.nickname,score:88,dimensions:[{name:"技术准确性",score:88}],disclaimer:report.disclaimer}}),
-  scenario("share-help-public","share",{loading:false,snapshot:{scene:"HELP",title:"这道面试题，你会怎么回答？",question:question.question,generalized:true,disclaimer:report.disclaimer}}),
-  scenario("share-challenge","challenge",{loading:false,session:{status:"IN_PROGRESS",max_rounds:3,rounds:[{round_no:1,question:question.question,answer:null}]},current:{round_no:1},text:review.turn.transcript}),
-  scenario("share-growth","growth",{growth:{interviews:18,answers:126,streak:14,first_score:65,latest_score:89}}),
-  scenario("share-library","library",{positions:[{code:"backend",name:"后端开发"},{code:"test",name:"测试工程师"},{code:"ai",name:"人工智能算法"}],position:"test",company:{id:"company",name:"大厂面试题"},companies:[{id:"company",name:"大厂面试题",question_count:500}],questions:[{id:"question",question_text:question.question,masked:false}],total:100})
+  ...[
+    "ready",
+    "questioning",
+    "listening",
+    "speaking",
+    "processing",
+    "paused",
+    "closing",
+  ].map((phase) =>
+    scenario("continuous-voice-" + phase, "conversation", {
+      loading: false,
+      phase,
+      phaseLabel: "正在聆听您的回答",
+      interview,
+      question,
+      remaining: "12:30",
+      caption: phase === "speaking" ? review.turn.transcript : "",
+      closing: "感谢您参加本次面试，我们将根据本次作答形成完整复盘。",
+    }),
+  ),
+  scenario("continuous-video", "conversation", {
+    loading: false,
+    phase: "speaking",
+    phaseLabel: "正在聆听您的回答",
+    interview: { ...interview, mode: "VIDEO" },
+    question,
+    remaining: "12:30",
+    cameraEnabled: true,
+    cameraReady: true,
+    caption: review.turn.transcript,
+  }),
+  scenario("share-report-preview", "share-create", {
+    scene: "REPORT",
+    snapshot: {
+      title: "我的 AI 面试成绩出炉了，来试试你能拿多少分",
+      nickname: user.nickname,
+      score: 88,
+      dimensions: [{ name: "技术准确性", score: 88 }],
+      disclaimer: report.disclaimer,
+    },
+  }),
+  scenario("share-help-public", "share", {
+    loading: false,
+    snapshot: {
+      scene: "HELP",
+      title: "这道面试题，你会怎么回答？",
+      question: question.question,
+      generalized: true,
+      disclaimer: report.disclaimer,
+    },
+  }),
+  scenario("share-challenge", "challenge", {
+    loading: false,
+    session: {
+      status: "IN_PROGRESS",
+      max_rounds: 3,
+      rounds: [{ round_no: 1, question: question.question, answer: null }],
+    },
+    current: { round_no: 1 },
+    text: review.turn.transcript,
+  }),
+  scenario("share-growth", "growth", {
+    growth: {
+      interviews: 18,
+      answers: 126,
+      streak: 14,
+      first_score: 65,
+      latest_score: 89,
+    },
+  }),
+  scenario("share-library", "library", {
+    positions: [
+      { code: "backend", name: "后端开发" },
+      { code: "test", name: "测试工程师" },
+      { code: "ai", name: "人工智能算法" },
+    ],
+    position: "test",
+    company: { id: "company", name: "大厂面试题" },
+    companies: [{ id: "company", name: "大厂面试题", question_count: 500 }],
+    questions: [
+      { id: "question", question_text: question.question, masked: false },
+    ],
+    total: 100,
+  }),
 );
 
-scenarios.push(scenario("continuous-preparing", "conversation", { loading: false, phase: "preparing", interview: { ...interview, status: "PREPARING" }, question: null }));
-for (const fixture of scenarios.filter(value => value.page === "conversation")) {
+scenarios.push(
+  scenario("continuous-preparing", "conversation", {
+    loading: false,
+    phase: "preparing",
+    interview: { ...interview, status: "PREPARING" },
+    question: null,
+  }),
+);
+for (const fixture of scenarios.filter(
+  (value) => value.page === "conversation",
+)) {
   fixture.data.loadingMask = fixture.data.phase === "preparing";
-  fixture.data.loadingText = fixture.data.phase === "preparing" ? "正在生成面试官首问" : "正在分析回答，生成下一问";
+  fixture.data.loadingText =
+    fixture.data.phase === "preparing"
+      ? "正在生成面试官首问"
+      : "正在分析回答，生成下一问";
 }
-scenarios.push(scenario("continuous-thinking", "conversation", {loading: false, phase: "thinking", phaseLabel: "正在聆听，您可以继续思考", interview, question, caption: "我们当时有三个主要方案，首先是", canCompleteAnswer: true, idleNotice: "我在聆听，你可以慢慢思考后继续回答。", idleActions: true}));
-scenarios.push(scenario("continuous-video-thinking", "conversation", {loading: false, phase: "thinking", phaseLabel: "正在聆听，您可以继续思考", interview: {...interview, mode: "VIDEO"}, question, cameraEnabled: true, canCompleteAnswer: true, videoWarning: "网络波动，正在优先保障语音交流。"}));
+scenarios.push(
+  scenario("continuous-thinking", "conversation", {
+    loading: false,
+    phase: "thinking",
+    phaseLabel: "正在聆听，您可以继续思考",
+    interview,
+    question,
+    caption: "我们当时有三个主要方案，首先是",
+    canCompleteAnswer: true,
+    idleNotice: "我在聆听，你可以慢慢思考后继续回答。",
+    idleActions: true,
+  }),
+);
+scenarios.push(
+  scenario("continuous-video-thinking", "conversation", {
+    loading: false,
+    phase: "thinking",
+    phaseLabel: "正在聆听，您可以继续思考",
+    interview: { ...interview, mode: "VIDEO" },
+    question,
+    cameraEnabled: true,
+    canCompleteAnswer: true,
+    videoWarning: "网络波动，正在优先保障语音交流。",
+  }),
+);
 
-const {membershipView}=require("../../miniprogram/utils/membership.js");
-const vipUser={...user,membership:{level:"VIP",active:true,expires_at:"2027-03-25T12:00:00Z"}};
-const freeUser={...user,membership:{level:"FREE",active:false,expires_at:null}};
-for(const fixture of scenarios){if(fixture.page==="profile" && fixture.data.user)Object.assign(fixture.data,membershipView(fixture.data.user));}
-for(const [label,member] of [["vip",vipUser],["free",freeUser]]){
- scenarios.push(scenario("home-member-"+label,"home",{loggedIn:true,nickname:member.nickname,initial:"认",avatarUrl:"/assets/brand/tiantian-ai-interview.png",...membershipView(member),recent:[],loading:false}));
- scenarios.push(scenario("profile-member-"+label,"profile",{loggedIn:true,user:member,initial:"认",avatarUrl:"/assets/brand/tiantian-ai-interview.png",...membershipView(member),balances:[]}));
- scenarios.push(scenario("conversation-member-"+label,"conversation",{loading:false,phase:"speaking",phaseLabel:"正在聆听您的回答",interview,question,caption:"我负责这个项目的接口设计与性能优化。",initial:"认",avatarUrl:"/assets/brand/tiantian-ai-interview.png",...membershipView(member)}));
+const { membershipView } = require("../../miniprogram/utils/membership.js");
+const vipUser = {
+  ...user,
+  membership: {
+    level: "VIP",
+    active: true,
+    expires_at: "2027-03-25T12:00:00Z",
+  },
+};
+const freeUser = {
+  ...user,
+  membership: { level: "FREE", active: false, expires_at: null },
+};
+for (const fixture of scenarios) {
+  if (fixture.page === "profile" && fixture.data.user)
+    Object.assign(fixture.data, membershipView(fixture.data.user));
 }
+for (const [label, member] of [
+  ["vip", vipUser],
+  ["free", freeUser],
+]) {
+  scenarios.push(
+    scenario("home-member-" + label, "home", {
+      loggedIn: true,
+      nickname: member.nickname,
+      initial: "认",
+      avatarUrl: "/assets/brand/tiantian-ai-interview.png",
+      ...membershipView(member),
+      recent: [],
+      loading: false,
+    }),
+  );
+  scenarios.push(
+    scenario("profile-member-" + label, "profile", {
+      loggedIn: true,
+      user: member,
+      initial: "认",
+      avatarUrl: "/assets/brand/tiantian-ai-interview.png",
+      ...membershipView(member),
+      balances: [],
+    }),
+  );
+  scenarios.push(
+    scenario("conversation-member-" + label, "conversation", {
+      loading: false,
+      phase: "speaking",
+      phaseLabel: "正在聆听您的回答",
+      interview,
+      question,
+      caption: "我负责这个项目的接口设计与性能优化。",
+      initial: "认",
+      avatarUrl: "/assets/brand/tiantian-ai-interview.png",
+      ...membershipView(member),
+    }),
+  );
+}
+
+const practiceSession = {
+  id: "practice",
+  status: "IN_PROGRESS",
+  max_rounds: 3,
+  voice_enabled: true,
+  rounds: [
+    {
+      round_no: 1,
+      question: question.question,
+      answer: review.turn.transcript,
+    },
+    { round_no: 2, question: "如何验证这个方案的故障恢复效果？", answer: null },
+  ],
+};
+scenarios.push(
+  scenario("account-onboarding", "account", {
+    loading: false,
+    onboarding: true,
+    user,
+    nickname: user.nickname,
+    avatarUrl: "/assets/brand/tiantian-ai-interview.png",
+    initial: "认",
+  }),
+  scenario("account-edit-phone", "account", {
+    loading: false,
+    onboarding: false,
+    user: { ...user, phone_verified: true, login_phone: "13800138000" },
+    nickname: user.nickname,
+    initial: "认",
+    phoneLabel: "138****8000",
+    hasPhone: true,
+    phoneAction: "CHANGE_PHONE",
+    phone: "13900139000",
+    code: "123456",
+    oldCode: "234567",
+  }),
+  scenario(
+    "practice-library-list",
+    "library",
+    {
+      loggedIn: true,
+      tab: "companies",
+      position: "BACKEND",
+      positionName: "后端开发",
+      positions: [
+        { code: "BACKEND", name: "后端开发工程师" },
+        { code: "TESTING", name: "软件测试工程师" },
+      ],
+      companies: [
+        { id: "a", name: "阿里巴巴", question_count: 128, initial: "阿" },
+        { id: "b", name: "腾讯", question_count: 150, initial: "腾" },
+      ],
+      company: { id: "a", name: "阿里巴巴" },
+      questions: [
+        {
+          id: "one",
+          question_text: question.question,
+          question_type: "架构设计",
+          masked: false,
+        },
+        {
+          id: "two",
+          question_text: "VIP专享面试题，开通后查看完整题目",
+          masked: true,
+        },
+      ],
+      total: 128,
+      quota: {
+        unlimited: false,
+        remaining_unlocks: 3,
+        rules: { interview_reward: 1 },
+      },
+    },
+    1,
+  ),
+  scenario(
+    "practice-library-vip",
+    "library",
+    {
+      loggedIn: true,
+      tab: "companies",
+      showVip: true,
+      vipProducts: [
+        {
+          code: "vip1",
+          name: "新手体验包：文字、语音与视频面试 + VIP 1天",
+          vip_days: 1,
+          price: "9.90",
+          can_purchase: true,
+        },
+        {
+          code: "vip30",
+          name: "30天求职冲刺包",
+          vip_days: 30,
+          price: "59.90",
+          can_purchase: true,
+        },
+      ],
+    },
+    1,
+  ),
+  scenario("practice-answer-voice", "challenge", {
+    loading: false,
+    isBank: true,
+    session: practiceSession,
+    current: { round_no: 2 },
+    text: review.turn.transcript,
+    avatarUrl: "/assets/brand/tiantian-ai-interview.png",
+    initial: "认",
+  }),
+  scenario("practice-recorder", "challenge", {
+    loading: false,
+    isBank: true,
+    session: practiceSession,
+    current: { round_no: 2 },
+    text: review.turn.transcript,
+    showRecorder: true,
+    recording: true,
+    recordSeconds: 15,
+  }),
+  ...["overview", "dimensions", "answers", "explanation"].map((tab) =>
+    scenario("practice-report-" + tab, "challenge", {
+      loading: false,
+      isBank: true,
+      session: {
+        ...practiceSession,
+        status: "COMPLETED",
+        report: {
+          overall_score: 88,
+          strengths: ["方案说明清晰，给出了性能指标和验证步骤。"],
+          weaknesses: ["可以进一步说明异常场景。"],
+          suggestions: ["练习用对比数据展示优化效果。"],
+          dimensions: [
+            {
+              name: "技术准确性",
+              score: 88,
+              feedback: "方案表达与回答证据匹配。",
+              evidence: [review.turn.transcript],
+            },
+          ],
+        },
+      },
+      tab,
+      explanation:
+        tab === "explanation"
+          ? {
+              overview: "原题与追问的参考作答",
+              items: [
+                {
+                  round_no: 1,
+                  answer: "先明确约束，说明可选方案、关键取舍与验证步骤。",
+                  key_points: ["明确边界条件"],
+                  common_mistakes: ["忽视异常路径"],
+                },
+              ],
+            }
+          : null,
+    }),
+  ),
+);
+for (const fixture of scenarios) {
+  if (fixture.page === "profile") fixture.tab = 3;
+  if (fixture.page === "history") fixture.tab = 2;
+  if (fixture.page === "library") fixture.tab = 1;
+}
+scenarios.push(
+  scenario("web-entry-fallback", "web", {
+    failed: true,
+    url: "https://ai-ms.me/",
+    error: "暂时无法打开Web页面。你可以重试，或复制网址后在浏览器中访问。",
+    copyHint: "暂时无法自动复制，请长按下方网址复制。",
+  }),
+);

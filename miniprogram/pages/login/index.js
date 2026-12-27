@@ -53,10 +53,15 @@ Page({
     });
   },
   inputCode(e) {
-    this.setData({ code: e.detail.value.replace(/\D/g, "").slice(0, 6), error: "" });
+    this.setData({
+      code: e.detail.value.replace(/\D/g, "").slice(0, 6),
+      error: "",
+    });
   },
   policy(e) {
-    wx.navigateTo({ url: "/pages/policy/index?type=" + e.currentTarget.dataset.type });
+    wx.navigateTo({
+      url: "/pages/policy/index?type=" + e.currentTarget.dataset.type,
+    });
   },
   connection() {
     wx.navigateTo({ url: "/pages/settings/index" });
@@ -66,7 +71,10 @@ Page({
     this.timer = null;
   },
   tick() {
-    const seconds = Math.max(0, Math.ceil(((this.resendAt || 0) - Date.now()) / 1000));
+    const seconds = Math.max(
+      0,
+      Math.ceil(((this.resendAt || 0) - Date.now()) / 1000),
+    );
     this.setData({ seconds });
     if (!seconds) this.stopTimer();
     else if (!this.timer) this.timer = setInterval(() => this.tick(), 1000);
@@ -94,7 +102,9 @@ Page({
   },
   async finish(result) {
     api.saveSession(result);
-    require("../../utils/sharing.js").claim().catch(() => {});
+    require("../../utils/sharing.js")
+      .claim()
+      .catch(() => {});
     try {
       if (!result.consents_recorded)
         await consent.grant(["PRIVACY", "TERMS", "AI_PROCESSING"]);
@@ -104,6 +114,10 @@ Page({
     }
     pending.clear();
     this.stopTimer();
+    if (result.is_new_user === true) {
+      wx.redirectTo({ url: "/pages/account/index?onboarding=1" });
+      return;
+    }
     wx.showToast({ title: "登录成功", icon: "success" });
     if (getCurrentPages().length > 1) wx.navigateBack();
     else wx.switchTab({ url: "/pages/home/index" });
@@ -248,11 +262,18 @@ Page({
       agreed: true,
       policy_version: config.policyVersion,
       nickname: this.data.nickname,
-      invite_code: require("../../utils/sharing.js").pending()?.inviteCode || undefined,
+      invite_code:
+        require("../../utils/sharing.js").pending()?.inviteCode || undefined,
     };
     const fingerprint = JSON.stringify(body);
-    if (!this.registerAttempt || this.registerAttempt.fingerprint !== fingerprint)
-      this.registerAttempt = { fingerprint, key: "wx-phone-register-" + api.nonce() };
+    if (
+      !this.registerAttempt ||
+      this.registerAttempt.fingerprint !== fingerprint
+    )
+      this.registerAttempt = {
+        fingerprint,
+        key: "wx-phone-register-" + api.nonce(),
+      };
     this.setData({ loading: true, error: "" });
     try {
       await this.finish(

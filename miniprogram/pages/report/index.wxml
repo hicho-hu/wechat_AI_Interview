@@ -176,3 +176,5 @@
 
 <view wx:if="{{report}}" class="card section"><button class="secondary" bindtap="shareReport"><text class="button-label">晒出我的成绩 / 生成海报</text></button><button wx:if="{{reviews.length}}" class="secondary section" bindtap="shareChallenge"><text class="button-label">邀请好友挑战同类面试题</text></button></view>
 </view >
+
+<experience-feedback interview-id="{{id}}" ready="{{interview.status === 'FINISHING' || interview.status === 'COMPLETED' || interview.status === 'REPORT_FAILED'}}"/>
