@@ -55,7 +55,7 @@ python3 scripts/reload-backend.py --host 0.0.0.0
 
 正式体验版和发布版必须分别填写 `trial`、`release` 的 HTTPS 地址。客户端在这两种环境禁用开发登录、模拟购买和 HTTP 后端地址；本地调试地址不会覆盖正式地址。后端密钥只保留在后端，禁止写入小程序代码。
 
-微信后台还需填写 request/downloadFile 对应的 API 和对象存储域名、隐私保护指引及麦克风/摄像头用途。签名 PUT 使用 `wx.request` 发送原始二进制，不使用会添加 multipart 边界的 `wx.uploadFile`。正式域名和权限配置以 [微信官方示例与文档入口](https://github.com/wechat-miniprogram/miniprogram-demo) 为准。
+微信后台需填写 request/downloadFile 对应的 HTTPS 服务域名、隐私保护指引及麦克风/摄像头用途。体验版和正式版的 OSS 签名 PUT 通过现有 Web 固定代理上传到 `https://ai-ms.me/ai-interview/user/.../incoming/...`，不再直接请求 OSS 外部域名；开发版保留原有直传行为。签名 PUT 使用 `wx.request` 发送原始二进制，不使用会添加 multipart 边界的 `wx.uploadFile`。正式域名和权限配置以 [微信官方示例与文档入口](https://github.com/wechat-miniprogram/miniprogram-demo) 为准。
 
 ## 简历选择与录制权限排查
 
@@ -183,3 +183,11 @@ npm run test:setup:live
 所有21个页面接入共享页面适配器，右上角可发送给朋友与微信群；分享始终使用公开落地页和品牌图，不转发当前私有页面参数或默认截图。好友卡片、已有朋友圈分享、海报、复制文案统一注明「注册送3次通用面试权益」。邀请来源支持冷/热启动，首个来源最多保留7天，并在登录成功后清理，避免跨账号误归因。
 
 本次无新增SQL和环境变量。发布时需包含新增 `pages/invitations/index`；后端同步更新公开分享说明。短信/微信注册、双方奖励与重试幂等均有模拟回归，实际微信转发面板还需真机验收。
+
+## 体验版头像上传（2026-12-28）
+
+头像、简历及音视频共用的上传适配器，在体验版和正式版复用现有 Web OSS 代理。只接受当前固定 bucket 的 `incoming` 对象和当前文件的短时签名，原样保留对象路径、查询参数与 Content-Type；原始文件请求不携带系统登录 token。其他 bucket 或不匹配的对象会拒绝转发，不能通过客户端参数更改代理上游。
+
+头像上传失败后保留所选图片与待上传凭证，点击保存可用新签名重试同一文件。若完成请求已被服务端接受但响应丢失，会先检查文件状态，避免重复上传。关闭页面或切换账号后，迟到结果不继续保存头像。域名拒绝、TLS、超时和后台中断使用不同提示，错误信息不包含签名地址。
+
+不新增后端接口、环境变量或 SQL；需要重新上传体验版。主网已有上传代理路由，Web 的 Nginx 上传日志同步使用不含查询参数的格式，部署 Web 时一并更新，以免记录临时 OSS 签名。后续若调整 OSS bucket，应同时更新后端、Web 固定代理和 `miniprogram/utils/uploadUrl.js` 的匹配规则。

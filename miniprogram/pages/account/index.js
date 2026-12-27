@@ -41,7 +41,10 @@ Page(sharePage({
         this.nicknameDirty = false;
         this.proofs = {};
         this.avatarTicket = null;
-        this.safe({ avatarPath: "", phoneAction: "" });
+        this.avatarUploadTicket = null;
+        this.avatarRequest?.abort?.();
+        this.avatarRequest = null;
+        this.safe({ avatarPath: "", phoneAction: "", busy: false });
       }
       await this.load();
     }
@@ -54,18 +57,23 @@ Page(sharePage({
   onUnload() {
     this.alive = false;
     this.visible = false;
+    this.avatarRequest?.abort?.();
+    this.avatarRequest = null;
     clearTimeout(this.timer);
   },
   valid() {
-    return this.alive && String(api.session()?.user.uid) === String(this.owner);
+    return (
+      this.alive && String(api.session()?.user.uid) === String(this.owner)
+    );
   },
   safe(value) {
     if (this.valid()) this.setData(value);
   },
   async load() {
+    const owner = this.owner;
     try {
       const user = await api.request("/users/me");
-      if (!this.valid()) return;
+      if (!this.valid() || this.owner !== owner) return;
       api.updateUser(user);
       this.setData({
         user,
@@ -81,7 +89,8 @@ Page(sharePage({
         error: "",
       });
     } catch (error) {
-      this.safe({ loading: false, error: error.message });
+      if (this.owner === owner)
+        this.safe({ loading: false, error: error.message });
     }
   },
   async bindWechat() {
@@ -99,7 +108,9 @@ Page(sharePage({
     const owner = this.owner;
     this.safe({ wechatBusy: true, error: "" });
     try {
-      await require("../../utils/permissions.js").ensurePrivacy("绑定微信账号");
+      await require("../../utils/permissions.js").ensurePrivacy(
+        "绑定微信账号",
+      );
       if (!this.valid() || this.owner !== owner) return;
       if (!this.wechatAttempt) {
         const result = await new Promise((resolve, reject) =>
@@ -149,10 +160,13 @@ Page(sharePage({
   chooseAvatar(event) {
     if (this.data.busy || !event.detail.avatarUrl) return;
     this.avatarTicket = null;
+    this.avatarUploadTicket = null;
     this.safe({ avatarPath: event.detail.avatarUrl, error: "" });
   },
   async saveProfile() {
-    if (this.data.busy) return;
+    if (this.data.busy || !this.valid()) return;
+    const owner = this.owner;
+    const current = () => this.valid() && this.owner === owner;
     const nickname = this.data.nickname.trim();
     if (!nickname || nickname.length > 80) {
       this.safe({ error: "昵称需为1至80个字符" });
@@ -160,10 +174,12 @@ Page(sharePage({
     }
     this.safe({ busy: true, error: "" });
     try {
-      if (this.data.avatarPath) {
+      const avatarPath = this.data.avatarPath;
+      if (avatarPath) {
         if (!this.avatarTicket) {
-          const raw = await readFile(this.data.avatarPath),
+          const raw = await readFile(avatarPath),
             bytes = new Uint8Array(raw);
+          if (!current()) return;
           const png =
             bytes[0] === 137 &&
             bytes[1] === 80 &&
@@ -173,35 +189,53 @@ Page(sharePage({
           if (!png && !jpeg) throw new Error("请选择PNG或JPEG头像");
           if (bytes.byteLength > 2 * 1024 * 1024)
             throw new Error("头像需小于2MB，请重新选择");
-          this.avatarTicket = await upload(
-            this.data.avatarPath,
+          const ticket = await upload(
+            avatarPath,
             {
               filename: png ? "avatar.png" : "avatar.jpg",
               content_type: png ? "image/png" : "image/jpeg",
               media_type: "AVATAR",
             },
             () => {},
+            {
+              ticket: this.avatarUploadTicket,
+              isCurrent: current,
+              onTicket: (value) => {
+                if (current()) this.avatarUploadTicket = value;
+              },
+              onRequest: (task) => {
+                if (current()) this.avatarRequest = task;
+                else task?.abort?.();
+              },
+            },
           );
+          if (!current()) return;
+          this.avatarTicket = ticket;
         }
-        if (!this.valid()) return;
+        if (!current()) return;
         await api.request("/users/me/avatar", {
           method: "PATCH",
           data: { asset_id: this.avatarTicket.asset_id },
         });
       }
-      if (!this.valid()) return;
+      if (!current()) return;
       await api.request("/users/me", { method: "PATCH", data: { nickname } });
-      if (!this.valid()) return;
+      if (!current()) return;
       this.safe({ avatarPath: "" });
       this.nicknameDirty = false;
       this.avatarTicket = null;
+      this.avatarUploadTicket = null;
       await this.load();
+      if (!current()) return;
       wx.showToast({ title: "资料已保存", icon: "success" });
       if (this.data.onboarding) this.continue();
     } catch (error) {
-      this.safe({ error: error.message });
+      if (current()) this.safe({ error: error.message });
     } finally {
-      this.safe({ busy: false });
+      if (current()) {
+        this.avatarRequest = null;
+        this.safe({ busy: false });
+      }
     }
   },
   continue() {
