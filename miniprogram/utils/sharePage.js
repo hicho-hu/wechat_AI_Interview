@@ -1,0 +1,44 @@
+const sharing = require("./sharing.js");
+// Wrap the page definition, never the native Page/setData implementations.
+// This avoids recursive SDK hooks and keeps every existing lifecycle intact.
+function sharePage(definition, options = {}) {
+  const load = definition.onLoad,
+    show = definition.onShow,
+    ready = definition.onReady;
+  const share = definition.onShareAppMessage,
+    timeline = definition.onShareTimeline;
+  return {
+    ...definition,
+    onLoad(options) {
+      sharing.enter(options || {}).catch(() => {});
+      return load?.call(this, options || {});
+    },
+    onShow(...args) {
+      sharing.showMenu(!!timeline);
+      if (this._shareReady && options.preload !== false)
+        sharing.prepareInvitation().catch(() => {});
+      return show?.apply(this, args);
+    },
+    onReady(...args) {
+      this._shareReady = true;
+      sharing.showMenu(!!timeline);
+      if (options.preload !== false)
+        sharing.prepareInvitation().catch(() => {});
+      return ready?.apply(this, args);
+    },
+    onShareAppMessage(event) {
+      return sharing.menuCard(share?.call(this, event));
+    },
+    ...(timeline
+      ? {
+          onShareTimeline(...args) {
+            return sharing.timeline(
+              timeline.apply(this, args),
+              this.data?.snapshot?.scene || this.data?.scene,
+            );
+          },
+        }
+      : {}),
+  };
+}
+module.exports = { sharePage };

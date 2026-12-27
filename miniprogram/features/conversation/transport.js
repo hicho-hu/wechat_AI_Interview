@@ -91,7 +91,7 @@ function streamAnswer(interviewId, turnId, body, key, onEvent) {
 }
 
 class LiveTranscription {
-  constructor(interviewId, turnId, onCaption, onUnavailable = () => {}, onBoundary = () => {}, supplementToTurnId = null) {
+  constructor(interviewId, turnId, onCaption, onUnavailable = () => {}, onBoundary = () => {}, supplementToTurnId = null, options = {}) {
     this.queue = []; this.queuedBytes = 0; this.ready = false; this.ended = false; this.settled = false;
     this.onCaption = onCaption; this.onUnavailable = onUnavailable;
     this.result = new Promise(resolve => { this.resolve = resolve; });
@@ -99,9 +99,9 @@ class LiveTranscription {
     if (!owner || typeof wx.connectSocket !== "function") { this.fail(); return; }
     this.owner = owner.user.uid;
     try {
-      this.socket = wx.connectSocket({ url: api.apiUrl("/interviews/" + encodeURIComponent(interviewId) + "/live-transcription").replace(/^http/, "ws"), fail: () => this.fail() });
+      this.socket = wx.connectSocket({ url: api.apiUrl(options.path || "/interviews/" + encodeURIComponent(interviewId) + "/live-transcription").replace(/^http/, "ws"), fail: () => this.fail() });
       this.timer = setTimeout(() => this.fail(), 10000);
-      this.socket.onOpen(() => this.send(JSON.stringify({ token: owner.token, turn_id: turnId, protocol: 2, ...(supplementToTurnId ? {supplement_to_turn_id: supplementToTurnId} : {}) })));
+      this.socket.onOpen(() => this.send(JSON.stringify({ token: owner.token, turn_id: turnId, protocol: options.protocol || 2, ...(supplementToTurnId ? {supplement_to_turn_id: supplementToTurnId} : {}) })));
       this.socket.onMessage(message => {
         if (this.settled) return;
         try {

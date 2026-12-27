@@ -73,5 +73,5 @@
   </view >
   <legal-footer />
 
-<view class="card section"><button class="secondary" bindtap="shareFriend"><text class="button-label">分享给好友</text></button><button class="secondary section" bindtap="growth"><text class="button-label">我的成长成就</text></button></view>
+
 </view >

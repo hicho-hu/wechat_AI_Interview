@@ -1,6 +1,7 @@
+const { sharePage } = require("../../utils/sharePage.js");
 const api = require("../../utils/api.js");
 const ui = require("../../utils/ui.js");
-Page({
+Page(sharePage({
   data: {
     loggedIn: false,
     items: [],
@@ -94,4 +95,4 @@ Page({
   start() {
     if (api.ensureLogin()) wx.navigateTo({ url: "/pages/setup/index" });
   },
-});
+}));

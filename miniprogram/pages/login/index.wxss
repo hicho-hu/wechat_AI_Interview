@@ -49,23 +49,6 @@
   margin-top: 24rpx;
   padding: 28rpx;
 }
-.login-steps {
-  display: flex;
-  align-items: center;
-  gap: 20rpx;
-  color: #929a89;
-  font-size: 24rpx;
-  margin-bottom: 28rpx;
-}
-.login-steps .active {
-  color: #244b36;
-  font-weight: 650;
-}
-.step-line {
-  height: 1rpx;
-  background: #e0e5d9;
-  flex: 1;
-}
 .policy-link {
   color: #416e3b;
 }
@@ -137,4 +120,172 @@ button.switch-wechat {
 .footer-note {
   font-size: 21rpx;
   line-height: 1.8;
+}
+
+.login-page .login-eyebrow {
+  margin-top: 24rpx;
+}
+.login-page .welcome-gift {
+  margin-top: 18rpx;
+}
+
+.login-card .agreement {
+  margin-top: 4rpx;
+}
+.phone-fields + .agreement {
+  margin-top: 24rpx;
+}
+.auth-form-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-bottom: 26rpx;
+}
+.auth-form-title {
+  font-size: 30rpx;
+  line-height: 1.5;
+  font-weight: 650;
+  min-width: 0;
+}
+button.back-wechat {
+  width: auto;
+  margin: 0;
+  padding: 8rpx 0;
+  min-height: 64rpx;
+  flex-shrink: 0;
+  background: transparent;
+  border: 0;
+  font-size: 23rpx;
+  color: #526c52;
+  line-height: 1.5;
+}
+.back-wechat::after {
+  border: 0;
+}
+.wechat-verified {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  color: #41633a;
+  font-size: 24rpx;
+  line-height: 1.6;
+  margin: 2rpx 0 26rpx;
+}
+.verified-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32rpx;
+  height: 32rpx;
+  border-radius: 50%;
+  background: #e9f1e3;
+  font-size: 21rpx;
+}
+.other-login {
+  margin-top: 28rpx;
+  border-top: 1rpx solid #e9ede4;
+}
+button.other-login-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx;
+  width: 100%;
+  min-height: 84rpx;
+  margin: 4rpx 0 -12rpx;
+  padding: 18rpx 8rpx;
+  background: transparent;
+  color: #75816e;
+  font-size: 24rpx;
+  line-height: 1.6;
+}
+.other-login-toggle::after,
+.login-method-row::after {
+  border: 0;
+}
+.disclosure-chevron {
+  flex: none;
+  width: 11rpx;
+  height: 11rpx;
+  border-right: 2rpx solid currentColor;
+  border-bottom: 2rpx solid currentColor;
+  transform: rotate(45deg) translateY(-3rpx);
+  transition: transform 0.18s ease;
+}
+.disclosure-chevron.is-open {
+  transform: rotate(225deg) translate(-2rpx, -2rpx);
+}
+.other-login-options {
+  margin-top: 20rpx;
+  border-radius: 18rpx;
+  background: #f6f8f2;
+  padding: 0 20rpx;
+}
+button.login-method-row {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 22rpx 0;
+  min-height: 112rpx;
+  border-radius: 0;
+  border-bottom: 1rpx solid #e5ebdf;
+  background: transparent;
+  text-align: left;
+  color: #2c4030;
+  line-height: 1.5;
+}
+.login-method-row:nth-child(3) {
+  border-bottom: 0;
+}
+.method-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 58rpx;
+  height: 58rpx;
+  border-radius: 16rpx;
+  background: #e9eee2;
+}
+.method-content {
+  flex: 1;
+  min-width: 0;
+}
+.method-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.method-description {
+  color: #87917e;
+  font-size: 21rpx;
+  font-weight: 400;
+  line-height: 1.6;
+  margin-top: 5rpx;
+  white-space: normal;
+}
+.method-arrow {
+  flex: none;
+  color: #8b9783;
+  font-size: 34rpx;
+  line-height: 1;
+}
+.method-current {
+  flex: none;
+  color: #66805e;
+  font-size: 20rpx;
+  font-weight: 400;
+}
+.development-actions {
+  padding-bottom: 20rpx;
+}
+.development-label {
+  margin-bottom: 18rpx;
+  color: #87917e;
+  font-size: 22rpx;
 }

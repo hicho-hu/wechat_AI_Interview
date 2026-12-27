@@ -1,3 +1,4 @@
+const { sharePage } = require("../../utils/sharePage.js");
 const api = require("../../utils/api.js");
 const { authorizeMedia } = require("../../utils/consent.js");
 const permissions = require("../../utils/permissions.js");
@@ -22,7 +23,7 @@ const levelLabels = {
   EXPERT: "专家",
 };
 const pickerBatchSize = 40;
-Page({
+Page(sharePage({
   data: {
     step: 1,
     title: "",
@@ -554,4 +555,4 @@ Page({
       if (this._alive) this.setData({ busy: false });
     }
   },
-});
+}));

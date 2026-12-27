@@ -1,8 +1,9 @@
+const { sharePage } = require("../../utils/sharePage.js");
 const api = require("../../utils/api.js");
 const payments = require("../../utils/payments.js");
 const ui = require("../../utils/ui.js");
 const config = require("../../config/index.js");
-Page({
+Page(sharePage({
   data: {
     items: [],
     loading: true,
@@ -128,4 +129,4 @@ Page({
       this.setData({ busy: false });
     }
   },
-});
+}));

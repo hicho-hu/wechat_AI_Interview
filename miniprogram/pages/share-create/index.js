@@ -1,8 +1,9 @@
+const { sharePage } = require("../../utils/sharePage.js");
 const api = require("../../utils/api.js");
 const sharing = require("../../utils/sharing.js");
 const { copyText } = require("../../utils/clipboard.js");
 const { poster, savePoster } = require("../../utils/sharePoster.js");
-Page({
+Page(sharePage({
   data: { scene: "INVITE", showScore: false, showNickname: false, showDimensions: false, snapshot: null, busy: false, error: "", posterUrl: "", replies: [], copyFallback: "", copyHint: "" },
   onLoad(options) { if (options.s) { wx.redirectTo({ url: "/pages/share/index?s=" + encodeURIComponent(options.s) }); return; } this._alive = true; this._createNonce = api.nonce(); this.options = options; this.setData({ scene: options.scene || "INVITE" }); },
   onUnload() { this._alive = false; },
@@ -16,7 +17,7 @@ Page({
         ...(this.options.interview ? { interview_id: this.options.interview } : {}), ...(this.options.turn ? { turn_id: this.options.turn } : {}),
         ...(this.options.question ? { question_id: this.options.question } : {}), ...(this.options.company ? { company_id: this.options.company } : {}), ...(this.options.position ? { position_code: this.options.position } : {}) };
       const snapshot = await api.post("/shares", body, { key: api.actionKey("share-" + this._createNonce, body) });
-      if (this._alive) this.setData({ snapshot });
+      if (this._alive) this.setData({ snapshot: { ...snapshot, title: sharing.title(snapshot.title, snapshot.scene), description: sharing.description(snapshot) } });
     } catch (e) { if (this._alive) this.setData({ error: e.message }); }
     finally { if (this._alive) this.setData({ busy: false }); }
   },
@@ -24,7 +25,7 @@ Page({
   onShareTimeline() { return { title: this.data.snapshot?.title || "天天AI面试", query: "s=" + encodeURIComponent(this.data.snapshot?.token || ""), imageUrl: "/assets/brand/tiantian-ai-interview.png" }; },
   async copy() {
     const snapshot = this.data.snapshot; if (!snapshot) return;
-    const text = [snapshot.title, snapshot.question || "", snapshot.score == null ? "" : "训练评分：" + snapshot.score, snapshot.web_url, "天天AI面试 · 提前发现不足，练好下一次面试"].filter(Boolean).join("\n");
+    const text = sharing.copyContent(snapshot);
     try { await copyText(text); wx.showToast({ title: "文案已复制", icon: "success" }); }
     catch (_) { this.setData({ copyFallback: text, copyHint: "可长按下方文案复制" }); }
   },
@@ -39,4 +40,4 @@ Page({
   async previewPoster() { if (this.data.posterUrl) wx.previewImage({ urls: [this.data.posterUrl] }); },
   async withdraw() { if (!this.data.snapshot) return; try { await api.post("/shares/" + this.data.snapshot.token + "/revoke"); this._createNonce = api.nonce(); this.setData({ snapshot: null, posterUrl: "", error: "分享已撤回，已发送的卡片将无法访问。" }); } catch (e) { this.setData({ error: e.message }); } },
   async checkReplies() { try { const result = await api.request("/shares/" + this.data.snapshot.token + "/manage"); this.setData({ replies: result.replies }); } catch (e) { this.setData({ error: e.message }); } },
-});
+}));

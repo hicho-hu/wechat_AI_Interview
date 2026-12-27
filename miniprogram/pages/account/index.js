@@ -1,6 +1,7 @@
+const { sharePage } = require("../../utils/sharePage.js");
 const api = require("../../utils/api.js");
 const { upload, readFile } = require("../../utils/upload.js");
-Page({
+Page(sharePage({
   data: {
     loading: true,
     busy: false,
@@ -21,6 +22,8 @@ Page({
     sending: "",
     phoneLabel: "未绑定",
     hasPhone: false,
+    wechatBound: false,
+    wechatBusy: false,
   },
   onLoad(options) {
     this.alive = true;
@@ -70,6 +73,7 @@ Page({
         avatarUrl: api.absoluteUrl(user.avatar_url),
         initial: (user.nickname || "你").slice(0, 1),
         hasPhone: !!user.phone_verified,
+        wechatBound: user.wechat_binding?.bound === true,
         phoneLabel: user.login_phone
           ? user.login_phone.slice(0, 3) + "****" + user.login_phone.slice(-4)
           : "未绑定",
@@ -78,6 +82,54 @@ Page({
       });
     } catch (error) {
       this.safe({ loading: false, error: error.message });
+    }
+  },
+  async bindWechat() {
+    if (
+      this.data.busy ||
+      this.data.wechatBusy ||
+      this.data.wechatBound ||
+      !this.valid()
+    )
+      return;
+    if (!this.data.hasPhone) {
+      this.safe({ error: "请先绑定并验证手机号，再绑定微信" });
+      return;
+    }
+    const owner = this.owner;
+    this.safe({ wechatBusy: true, error: "" });
+    try {
+      await require("../../utils/permissions.js").ensurePrivacy("绑定微信账号");
+      if (!this.valid() || this.owner !== owner) return;
+      if (!this.wechatAttempt) {
+        const result = await new Promise((resolve, reject) =>
+          wx.login({
+            success: resolve,
+            fail: () => reject(new Error("未取得微信授权，请重试")),
+          }),
+        );
+        if (!result.code) throw new Error("未取得微信授权，请重试");
+        this.wechatAttempt = {
+          code: result.code,
+          key: "bind-wechat-" + api.nonce(),
+        };
+      }
+      if (!this.valid() || this.owner !== owner) return;
+      const user = await api.post(
+        "/users/me/wechat-binding",
+        { code: this.wechatAttempt.code },
+        { key: this.wechatAttempt.key },
+      );
+      if (!this.valid() || this.owner !== owner) return;
+      api.updateUser(user);
+      this.wechatAttempt = null;
+      this.safe({ user, wechatBound: user.wechat_binding?.bound === true });
+      wx.showToast({ title: "微信绑定成功", icon: "success" });
+    } catch (error) {
+      if (error.code !== "NETWORK_ERROR") this.wechatAttempt = null;
+      this.safe({ error: error.message });
+    } finally {
+      this.safe({ wechatBusy: false });
     }
   },
   input(event) {
@@ -299,4 +351,4 @@ Page({
       this.safe({ busy: false });
     }
   },
-});
+}));

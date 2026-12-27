@@ -1,5 +1,6 @@
+const { sharePage } = require("../../utils/sharePage.js");
 const { policies } = require("../../data/legal.js");
-Page({
+Page(sharePage({
   data: { policy: null, type: "privacy" },
   onLoad(options) {
     const type = policies[options.type] ? options.type : "privacy";
@@ -17,4 +18,4 @@ Page({
       });
     else wx.showToast({ title: "请更新微信后查看隐私保护指引", icon: "none" });
   },
-});
+}));

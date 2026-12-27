@@ -16,7 +16,7 @@ test("a long acoustic pause does not submit without a semantic decision", () => 
 test("an unfinished thought remains open and all later clauses form one answer", async () => {
   const h = harness(), {AnswerBoundary} = h.load("features/conversation/boundary");
   let ended = 0, calls = 0;
-  const manager = new AnswerBoundary(async body => ({revision: body.revision, available: true, complete: ++calls > 1, wait_ms: 1200}), () => ended++);
+  const manager = new AnswerBoundary(async body => ({revision: body.revision, available: true, complete: (++calls, body.transcript.includes("第三是可靠性")), wait_ms: 1200}), () => ended++);
   manager.caption("主要有三个原因，第二是……"); manager.pause(5000); await tick();
   assert.equal(ended, 0); manager.pause(15000); assert.equal(calls, 1);
   manager.resume(); manager.caption("主要有三个原因，第二是成本，第三是可靠性，以上就是我的方案。");
@@ -138,4 +138,30 @@ for (const mode of ["VOICE", "VIDEO"]) test(mode+" automatically recovers a miss
   for(let i=0;i<42;i++)hooks.frame({frameBuffer:pcm(64)});await tick();await tick();
   assert.equal(submissions.length,1);assert(updates.some(v=>v.caption?.includes("联合索引")));assert(recorder.starts>=1);
   room.row.status="PAUSED";await room.dispose();
+});
+
+test("a provisional negative verdict is rechecked after a longer silence and completes once", async () => {
+  const h=harness(), {AnswerBoundary}=h.load("features/conversation/boundary");let calls=0,ended=0;
+  const manager=new AnswerBoundary(async body=>({revision:body.revision,available:true,complete:++calls>1,wait_ms:1200}),()=>ended++);
+  manager.caption("通过索引优化，接口延迟降低到了两百毫秒。");manager.pause(1400);await tick();assert.equal(ended,0);
+  manager.pause(3000);await tick();assert.equal(calls,1);
+  manager.pause(8000);await tick();assert.equal(ended,1);manager.pause(20000);assert.equal(ended,1);
+});
+
+test("manual answer completion bypasses semantic waiting and ignores repeated taps", async () => {
+  const h=harness();h.login();const {LiveRoom}=h.load("features/conversation/room");
+  const room=Object.create(LiveRoom.prototype);room.owner="10000000";room.valid=()=>true;
+  room.active=true;room.confirmed=true;room.turn={id:"one"};let disposed=0,submitted=0;
+  room.capture={turnId:"one",userSpoken:true,gate:{voiced:500},boundary:{dispose(){disposed++;}}};
+  room.endSpeech=async()=>{submitted++;room.capture.stopping=true;};
+  await room.completeAnswer();await room.completeAnswer();assert.equal(submitted,1);assert.equal(disposed,1);
+  room.capture={userSpoken:false,gate:{voiced:0}};await assert.rejects(room.completeAnswer(),/请先回答/);
+});
+
+
+test("manual completion also queues recorded supplements while the previous response is still committing", async () => {
+  const h=harness();h.login();const {LiveRoom}=h.load("features/conversation/room");
+  const room=Object.create(LiveRoom.prototype);room.active=true;room.valid=()=>true;room.confirmed=false;room.working=true;
+  let ended=0;room.capture={userSpoken:true,gate:{voiced:500},boundary:{dispose(){}}};room.endSpeech=async()=>{ended++;};
+  await room.completeAnswer();assert.equal(ended,1);
 });

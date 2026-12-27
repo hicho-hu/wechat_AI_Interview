@@ -1,3 +1,4 @@
+const { sharePage } = require("../../utils/sharePage.js");
 const api = require("../../utils/api.js");
 const payments = require("../../utils/payments.js");
 const ui = require("../../utils/ui.js");
@@ -12,7 +13,7 @@ function productView(p) {
   if (p.vip_days) benefits.push("VIP " + p.vip_days + " 天");
   return { ...p, price: (p.amount_minor / 100).toFixed(2), benefits };
 }
-Page({
+Page(sharePage({
   data: {
     loading: true,
     error: "",
@@ -112,4 +113,4 @@ Page({
   orders() {
     wx.navigateTo({ url: "/pages/orders/index" });
   },
-});
+}));

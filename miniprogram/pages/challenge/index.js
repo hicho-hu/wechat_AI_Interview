@@ -1,9 +1,11 @@
+const { sharePage } = require("../../utils/sharePage.js");
 const api = require("../../utils/api.js"),
   ui = require("../../utils/ui.js"),
   { leaveGuard } = require("../../utils/leaveGuard.js"),
   { PracticeVoice } = require("../../features/practice/voice.js"),
+  { PracticeQuestionAudio } = require("../../features/practice/questionAudio.js"),
   { membershipView } = require("../../utils/membership.js");
-Page({
+Page(sharePage({
   data: {
     loading: true,
     session: null,
@@ -16,6 +18,8 @@ Page({
     voiceBusy: false,
     voiceError: "",
     recordSeconds: 0,
+    voiceCaption: "",
+    voiceNotice: "",
     showRecorder: false,
     playing: 0,
     audioLoading: 0,
@@ -39,15 +43,7 @@ Page({
         (value) => this.safe(value),
         (text, round) => this.appendVoice(text, round),
       );
-      this.audio = wx.createInnerAudioContext();
-      this.audio.obeyMuteSwitch = false;
-      this.audio.onEnded(() => this.safe({ playing: 0 }));
-      this.audio.onError(() =>
-        this.safe({
-          playing: 0,
-          error: "题目语音暂时不可用，可继续阅读题目并作答",
-        }),
-      );
+      this.audio = new PracticeQuestionAudio(this.id, (value) => this.safe(value));
     }
   },
   path(suffix = "") {
@@ -270,33 +266,9 @@ Page({
     this.save();
   },
   async playQuestion(event) {
-    if (!this.data.isBank || this.data.recording) return;
+    if (!this.data.isBank || this.data.recording || this.data.voiceBusy || this.data.showRecorder) return;
     const round = Number(event.currentTarget.dataset.round);
-    if (this.data.playing === round) {
-      this.audio.stop();
-      this.safe({ playing: 0 });
-      return;
-    }
-    if (this.data.audioLoading) return;
-    this.safe({ audioLoading: round, error: "" });
-    try {
-      const result = await api.post(
-        this.path("/rounds/" + round + "/audio"),
-        {},
-        { timeout: 30000 },
-      );
-      if (!this.valid() || !this._visible) return;
-      if (!result.download_url)
-        throw new Error("本题语音尚未准备好，请稍后再试");
-      this.audio.stop();
-      this.audio.src = api.absoluteUrl(result.download_url);
-      this.audio.play();
-      this.safe({ playing: round });
-    } catch (error) {
-      this.safe({ error: error.message });
-    } finally {
-      this.safe({ audioLoading: 0 });
-    }
+    if (Number.isInteger(round) && round > 0) await this.audio.toggle(round);
   },
   switchTab(event) {
     const tab = event.currentTarget.dataset.tab;
@@ -386,4 +358,4 @@ Page({
     wx.navigateTo({ url: "/pages/setup/index" });
   },
   block() {},
-});
+}));

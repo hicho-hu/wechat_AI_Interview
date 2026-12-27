@@ -1,10 +1,11 @@
+const { sharePage } = require("../../utils/sharePage.js");
 const { copyText } = require("../../utils/clipboard.js");
 const videoQueue = require("../../features/conversation/videoQueue.js");
 const sharing = require("../../utils/sharing.js");
 const api = require("../../utils/api.js");
 const ui = require("../../utils/ui.js");
 const { sameTraining, comparable } = require("../../utils/trend.js");
-Page({
+Page(sharePage({
   data: {
     id: "",
     interview: null,
@@ -292,4 +293,4 @@ Page({
     const review = this.data.reviews[event?.currentTarget?.dataset?.index || 0];
     if (review) sharing.create("CHALLENGE", { interview: this.data.id, turn: review.turn_id });
   },
-});
+}));

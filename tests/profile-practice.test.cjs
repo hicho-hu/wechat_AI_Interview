@@ -268,14 +268,19 @@ test("practice voice appends editable text and never automatically submits the a
     offStart() {},
     offStop() {},
     offError() {},
+    onFrameRecorded: (f) => (hooks.frame = f),
+    offFrameRecorded() {},
     start() {
       hooks.start();
+      hooks.frame({frameBuffer: new ArrayBuffer(3200)});
     },
     stop() {
       hooks.stop({ tempFilePath: "/synthetic.mp3", duration: 1000 });
     },
   };
   h.wx.getRecorderManager = () => recorder;
+  h.wx.env = {USER_DATA_PATH: "/synthetic"};
+  h.wx.getFileSystemManager = () => ({writeFile: (o) => o.success(), unlink() {}});
   h.load("utils/consent").authorizeMedia = async () => {};
   h.load("utils/upload").upload = async (_, body) => {
     assert.equal(body.practice_session_id, "session");
@@ -394,14 +399,19 @@ test("hiding a practice recording prevents a late transcript from altering the d
     offStart() {},
     offStop() {},
     offError() {},
+    onFrameRecorded: (f) => (hooks.frame = f),
+    offFrameRecorded() {},
     start() {
       hooks.start();
+      hooks.frame({frameBuffer: new ArrayBuffer(3200)});
     },
     stop() {
       hooks.stop({ tempFilePath: "/synthetic.mp3", duration: 1000 });
     },
   };
   h.wx.getRecorderManager = () => recorder;
+  h.wx.env = {USER_DATA_PATH: "/synthetic"};
+  h.wx.getFileSystemManager = () => ({writeFile: (o) => o.success(), unlink() {}});
   h.load("utils/consent").authorizeMedia = async () => {};
   let release;
   h.load("utils/upload").upload = () =>

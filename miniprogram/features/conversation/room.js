@@ -393,6 +393,13 @@ class LiveRoom {
     })();
     return c.persisting;
   }
+  async completeAnswer() {
+    const c = this.capture;
+    if (!this.active || !this.valid() || !c || c.stopping) return;
+    if (!c.userSpoken || c.gate.voiced < 280) throw new Error("请先回答当前问题，再提交答案");
+    c.boundary.dispose();
+    await this.endSpeech();
+  }
   async endSpeech() {
     if (!this.active || !this.capture || this.capture.stopping) return;
     this.switchSample = { turnId: this.capture.turnId, endedAt: this.capture.lastVoiceAt || Date.now() };

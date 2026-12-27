@@ -1,9 +1,10 @@
+const { sharePage } = require("../../utils/sharePage.js");
 const { copyText } = require("../../utils/clipboard.js");
 const api = require("../../utils/api.js");
 const ui = require("../../utils/ui.js");
 const config = require("../../config/index.js");
 const { grant } = require("../../utils/consent.js");
-Page({
+Page(sharePage({
   data: {
     development: config.development,
     baseUrl: api.baseUrl(),
@@ -208,4 +209,4 @@ Page({
       wx.switchTab({ url: "/pages/profile/index" });
     }
   },
-});
+}));

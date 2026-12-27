@@ -1,8 +1,9 @@
+const { sharePage } = require("../../utils/sharePage.js");
 const sharing = require("../../utils/sharing.js");
 const api = require("../../utils/api.js");
 const ui = require("../../utils/ui.js");
 const { membershipView } = require("../../utils/membership.js");
-Page({
+Page(sharePage({
   data: {
     loggedIn: false,
     nickname: "",
@@ -86,14 +87,8 @@ Page({
   resumes() {
     if (api.ensureLogin()) wx.navigateTo({ url: "/pages/resumes/index" });
   },
-  onShareAppMessage() {
-    return {
-      title: "面试之前，先认真练一次。天天AI面试",
-      path: "/pages/home/index",
-    };
-  },
   invite() {
-    sharing.create("INVITE");
+    if (api.ensureLogin()) wx.navigateTo({url:"/pages/invitations/index"});
   },
   membership() {
     if (api.ensureLogin()) wx.navigateTo({ url: "/pages/membership/index" });
@@ -107,4 +102,4 @@ Page({
   library() {
     if (api.ensureLogin()) wx.switchTab({ url: "/pages/library/index" });
   },
-});
+}));

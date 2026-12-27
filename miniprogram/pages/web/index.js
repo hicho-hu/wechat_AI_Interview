@@ -1,6 +1,7 @@
+const { sharePage } = require("../../utils/sharePage.js");
 const { WEB_URL } = require("../../utils/webEntry.js"),
   { copyText } = require("../../utils/clipboard.js");
-Page({
+Page(sharePage({
   data: { url: WEB_URL, failed: false, error: "", copyHint: "" },
   onLoad(options = {}) {
     this.alive = true;
@@ -42,4 +43,4 @@ Page({
   home() {
     wx.switchTab({ url: "/pages/home/index" });
   },
-});
+}));

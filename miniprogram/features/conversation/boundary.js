@@ -29,6 +29,7 @@ class AnswerBoundary {
     this.captionQuiet = this.quiet;
     this.retryAt = this.failures = 0;
     this.revision++;
+    this.pending = null;
     this.waitingForText = false;
     this.checked = '';
     this.verdict = null;
@@ -36,6 +37,7 @@ class AnswerBoundary {
   resume() {
     if (this.done) return;
     this.revision++;
+    this.pending = null;
     this.quiet = 0;
     this.verdict = null;
     this.waitingForText = true;
@@ -57,6 +59,7 @@ class AnswerBoundary {
   invalidateTranscript() {
     if (this.done) return;
     this.revision++;
+    this.pending = null;
     this.waitingForText = true;
     this.verdict = null;
     this.checked = '';
@@ -80,6 +83,7 @@ class AnswerBoundary {
   hold() {
     this.holding = true;
     this.revision++;
+    this.pending = null;
     this.verdict = null;
     this.state('thinking');
   }
@@ -126,7 +130,15 @@ class AnswerBoundary {
           this.retry();
           return;
         }
-        this.failures = this.retryAt = 0;
+        this.failures = 0;
+        // A negative verdict is provisional. The candidate may have naturally
+        // stopped without using an explicit closing phrase; check again after
+        // more silence instead of permanently latching the first verdict.
+        if (value.complete !== true) {
+          this.retryAt = this.quiet + Math.min(10000, Math.max(2500, this.quiet));
+          return;
+        }
+        this.retryAt = 0;
         if (
           value.complete !== true ||
           !Number.isFinite(value.wait_ms) ||
@@ -166,6 +178,7 @@ class AnswerBoundary {
   dispose() {
     this.done = true;
     this.revision++;
+    this.pending = null;
     this.verdict = null;
   }
 }

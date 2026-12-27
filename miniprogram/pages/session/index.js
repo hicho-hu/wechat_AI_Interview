@@ -1,3 +1,4 @@
+const { sharePage } = require("../../utils/sharePage.js");
 const { leaveGuard } = require("../../utils/leaveGuard.js");
 const sharing = require("../../utils/sharing.js");
 const api = require("../../utils/api.js");
@@ -5,7 +6,7 @@ const ui = require("../../utils/ui.js");
 const { upload } = require("../../utils/upload.js");
 const { authorizeMedia } = require("../../utils/consent.js");
 const permissions = require("../../utils/permissions.js");
-Page({
+Page(sharePage({
   data: {
     id: "",
     interview: null,
@@ -615,4 +616,4 @@ Page({
     const row = this.data.interview, question = this.data.question;
     if (row && question) sharing.create("HELP", { interview: row.id, turn: question.id });
   },
-});
+}));

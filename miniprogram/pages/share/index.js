@@ -1,15 +1,17 @@
+const { sharePage } = require("../../utils/sharePage.js");
 const api = require("../../utils/api.js");
 const sharing = require("../../utils/sharing.js");
-Page({
-  data: { token: "", snapshot: null, loading: true, busy: false, error: "", advice: "", notice: "" },
+Page(sharePage({
+  data: { welcomeOffer: sharing.WELCOME_OFFER, loggedIn: false, token: "", snapshot: null, loading: true, busy: false, error: "", advice: "", notice: "" },
   onLoad(options) { this._alive = true; this.setData({ token: options.s || (options.scene ? decodeURIComponent(options.scene) : "") }); },
   onUnload() { this._alive = false; },
   async onShow() {
+    this.setData({loggedIn: !!api.session()});
     if (!this.data.token) { wx.switchTab({ url: "/pages/home/index" }); return; }
     try {
       const snapshot = await api.request("/shares/" + encodeURIComponent(this.data.token), { auth: false });
       if (!this._alive) return;
-      this.setData({ snapshot, error: "" });
+      this.setData({ snapshot: { ...snapshot, title: sharing.title(snapshot.title, snapshot.scene), description: sharing.description(snapshot) }, error: "" });
       sharing.visit(this.data.token, snapshot).catch(() => {});
     } catch (e) { if (this._alive) this.setData({ error: e.message }); }
     finally { if (this._alive) this.setData({ loading: false }); }
@@ -40,4 +42,4 @@ Page({
   },
   onShareAppMessage() { return sharing.card({ ...this.data.snapshot, path: "/pages/share/index?s=" + encodeURIComponent(this.data.token) }); },
   onShareTimeline() { return { title: this.data.snapshot?.title || "天天AI面试", query: "s=" + encodeURIComponent(this.data.token), imageUrl: "/assets/brand/tiantian-ai-interview.png" }; },
-});
+}));

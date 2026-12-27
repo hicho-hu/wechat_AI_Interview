@@ -1,3 +1,4 @@
+const { sharePage } = require("../../utils/sharePage.js");
 const sharing = require("../../utils/sharing.js");
 const api = require("../../utils/api.js");
 const ui = require("../../utils/ui.js");
@@ -8,7 +9,7 @@ const { LiveRoom } = require("../../features/conversation/room.js");
 const { leaveGuard } = require("../../utils/leaveGuard.js");
 const ended = row => row && ["FINISHING", "COMPLETED", "REPORT_FAILED", "CANCELLED"].includes(row.status);
 const phases = { preparing: "正在准备首问", ready: "准备开始", paused: "面试已暂停", questioning: "面试官正在提问", listening: "正在聆听，请直接回答", speaking: "正在聆听您的回答", thinking: "我在聆听，您可以继续思考和补充", processing: "正在分析，准备追问", closing: "本次面试结束", cancelled: "面试已取消" };
-Page({
+Page(sharePage({
   data: { loading: true, busy: false, pausing: false, finishing: false, isVip: false, initial: "你", phase: "preparing", phaseLabel: phases.preparing, interview: null, question: null, caption: "", error: "", notice: "", cameraEnabled: false, cameraReady: false, remaining: "", closing: "", permissionIssue: null, avatarUrl: "", bargeEnabled: false, canCompleteAnswer: false, limitReached: false, videoWarning: "", loadingMask: true, loadingText: "正在连接面试", waitingSeconds: 0, statusBarHeight: 24, navBarHeight: 44 },
   onLoad(options) {
     this._alive = true; this._visible = false; this._id = options.id || ""; this._leaveGuard = leaveGuard();
@@ -105,6 +106,11 @@ Page({
     if (this._room.active) { this._room.videoFailed(error); this.setData({ cameraReady: false }); return; }
     this._room.failCapture(error); this.setData({ cameraReady: false, permissionIssue: permissions.issue(error) }); this.syncUi();
   },
+  async completeAnswer() {
+    if (this.data.busy || this.data.pausing || this.data.finishing || !this.data.canCompleteAnswer) return;
+    try { await this._room.completeAnswer(); }
+    catch (e) { if (this._alive) this.setData({error: e.message}); }
+  },
   async pause() { if (this.data.pausing || this.data.finishing) return; this.cancelConnecting(); this.setData({pausing: true}); try { await this._room.pause(); } catch (e) { this.setData({ error: e.message }); } finally { if (this._alive) {this.setData({pausing: false});this.syncUi();} } },
   async finish() {
     if (this.data.finishing || !await ui.confirm("结束本次面试？", "会保存已完成的回答和当前有效录音，并生成复盘报告。", "结束面试")) return;
@@ -131,4 +137,4 @@ Page({
   async refresh() { this.setData({ error: "", loading: true }); this.syncUi(); try { await this._room.load(); } catch (e) { this.setData({ error: e.message }); } finally { this.setData({ loading: false }); this.syncUi(); } },
   shareQuestion() { const row = this.data.interview, question = this.data.question; if (row && question && !this.data.loadingMask) sharing.create("CHALLENGE", { interview: row.id, turn: question.id }); },
   askFriend() { const row = this.data.interview, question = this.data.question; if (row && question && !this.data.loadingMask) sharing.create("HELP", { interview: row.id, turn: question.id }); },
-});
+}));

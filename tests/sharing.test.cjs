@@ -8,7 +8,7 @@ test("share preview defaults to hiding score, nickname and dimensions, and cards
   h.login(); const p = page(h,"share-create"); p.onLoad({ scene:"REPORT",interview:"owner-private-id" }); await p.onShow();
   assert.equal(requests[0].data.show_score,false); assert.equal(requests[0].data.show_nickname,false); assert.equal(requests[0].data.show_dimensions,false);
   const card = p.onShareAppMessage(); assert(!card.path.includes("owner-private-id")); assert(!card.path.includes("test-token")); assert.equal(card.path,"/pages/share/index?s=public-token");
-  p.option({currentTarget:{dataset:{field:"showScore"}},detail:{value:true}}); assert.equal(p.data.snapshot,null); await p.prepare(); assert.equal(requests[1].data.show_score,true);
+  p.option({currentTarget:{dataset:{field:"showScore"}},detail:{value:true}}); assert.equal(p.data.snapshot,null); await p.prepare(); assert.equal(requests.filter(r=>r.url.endsWith("/shares") && r.method==="POST")[1].data.show_score,true);
 });
 test("share first-touch attribution does not overwrite the earlier seven-day entry and does not authenticate anonymous visits", async () => {
   const calls=[], h=harness({request:options=>{calls.push(options);options.success({statusCode:200,data:{code:"OK",data:{visit_id:"visit-id"}}});}});

@@ -19,7 +19,8 @@
     "pages/growth/index",
     "pages/library/index",
     "pages/account/index",
-    "pages/web/index"
+    "pages/web/index",
+    "pages/invitations/index"
   ],
   "window": {
     "navigationBarTitleText": "天天AI面试",

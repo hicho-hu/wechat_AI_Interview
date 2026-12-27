@@ -1,8 +1,9 @@
+const { sharePage } = require("../../utils/sharePage.js");
 const api = require("../../utils/api.js");
 const ui = require("../../utils/ui.js");
 const { upload } = require("../../utils/upload.js");
 const permissions = require("../../utils/permissions.js");
-Page({
+Page(sharePage({
   data: {
     items: [],
     loading: true,
@@ -192,4 +193,4 @@ Page({
       api.showError(error);
     }
   },
-});
+}));

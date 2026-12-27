@@ -510,7 +510,9 @@ scenarios.push(
   scenario("share-report-preview", "share-create", {
     scene: "REPORT",
     snapshot: {
-      title: "我的 AI 面试成绩出炉了，来试试你能拿多少分",
+      scene: "REPORT",
+      title: "注册送3次通用面试权益｜我的AI面试复盘来了，你也来练一场？",
+      description: "哪些回答讲清楚了，哪些还值得展开？我刚完成了一场AI模拟面试，也邀请你来练练自己的表达。",
       nickname: user.nickname,
       score: 88,
       dimensions: [{ name: "技术准确性", score: 88 }],
@@ -521,7 +523,8 @@ scenarios.push(
     loading: false,
     snapshot: {
       scene: "HELP",
-      title: "这道面试题，你会怎么回答？",
+      title: "注册送3次通用面试权益｜这道面试题，帮我看看怎么答更清楚？",
+      description: "同一道题，也许你有不同的思路。来看看题目，给我一点建议，也可以自己试着答一遍。",
       question: question.question,
       generalized: true,
       disclaimer: report.disclaimer,
@@ -779,6 +782,8 @@ scenarios.push(
     current: { round_no: 2 },
     text: review.turn.transcript,
     showRecorder: true,
+    voiceCaption: "我负责接口设计和性能优化，通过索引调整与缓存策略降低了延迟，并使用压测验证结果。".repeat(8),
+    voiceNotice: "",
     recording: true,
     recordSeconds: 15,
   }),
@@ -835,3 +840,19 @@ scenarios.push(
     copyHint: "暂时无法自动复制，请长按下方网址复制。",
   }),
 );
+
+// All four native login modes, including the WeChat-first default.
+for (const fixture of scenarios.filter(value => value.page === "login")) fixture.data.loginMode = "WECHAT";
+for (const loginMode of ["REGISTER", "PASSWORD", "SMS"]) scenarios.push(scenario("login-method-" + loginMode, "login", {
+  loginMode, step: "wechat", accepted: true, phone: "13800138000", phoneValid: true, code: "", password: "", seconds: 0,
+  loading: false, sending: false, development: false, error: "", notice: "",
+}));
+
+scenarios.push(scenario("login-wechat-collapsed", "login", {loginMode:"WECHAT",step:"wechat",otherMethodsOpen:false,accepted:false,development:false}));
+scenarios.push(scenario("login-other-expanded", "login", {loginMode:"WECHAT",step:"wechat",otherMethodsOpen:true,accepted:false,development:false}));
+scenarios.push(scenario("login-other-development", "login", {loginMode:"WECHAT",step:"wechat",otherMethodsOpen:true,accepted:true,development:true}));
+
+const invitationFixture={code:"ABCDEFGH23",valid_invites:12,current_rule_invites:2,reward_count:4,next_reward_in:1,rules:{enabled:true,threshold:3,inviter_rewards:{TEXT:4,VOICE:2,VIDEO:1},invitee_rewards:{TEXT:0,VOICE:1,VIDEO:0}}};
+scenarios.push(scenario("invitation-rewards", "invitations", {loading:false,invitation:invitationFixture,enabled:true,hasInviteeReward:true,inviterReward:"文字面试 4 次 + 语音面试 2 次 + 视频面试 1 次",inviteeReward:"语音面试 1 次",snapshot:{token:"public-invitation-token"},rewardRows:[{id:"r",label:"邀请好友奖励",amount:"文字面试 4 次 + 语音面试 2 次",date:"2026/12/27"}],recentRows:[{id:"friend",nickname:"认真准备每一次机会的求职者昵称比较长",date:"2026/12/27",initial:"认"}]}));
+scenarios.push(scenario("invitation-disabled", "invitations", {loading:false,invitation:{...invitationFixture,rules:{...invitationFixture.rules,enabled:false}},enabled:false,snapshot:{token:"public-invitation-token"},rewardRows:[],recentRows:[]}));
+scenarios.push(scenario("invitation-empty", "invitations", {loading:false,invitation:{...invitationFixture,valid_invites:0,reward_count:0},enabled:true,hasInviteeReward:false,inviterReward:"文字面试 1 次",inviteeReward:"暂无额外奖励",snapshot:{token:"public-invitation-token"},rewardRows:[],recentRows:[]}));

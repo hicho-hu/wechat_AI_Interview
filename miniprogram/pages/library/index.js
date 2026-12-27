@@ -1,3 +1,4 @@
+const { sharePage } = require("../../utils/sharePage.js");
 const api = require("../../utils/api.js"),
   ui = require("../../utils/ui.js"),
   sharing = require("../../utils/sharing.js"),
@@ -25,7 +26,7 @@ function companyView(c) {
         : "",
   };
 }
-Page({
+Page(sharePage({
   data: {
     positions: [],
     position: "",
@@ -349,4 +350,4 @@ Page({
     if (this.data.companies[index])
       this.setData({ ["companies[" + index + "].logo"]: "" });
   },
-});
+}));
