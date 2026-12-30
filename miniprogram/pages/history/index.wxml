@@ -1,4 +1,5 @@
 <view class="page tab-page" >
+  <ai-content-notice compact wx:if="{{loggedIn && items.length}}"/>
   <view class="between" >
     <view class="title">面试记录</view >
     <view class="count">{{total}}<text>次练习</text>
@@ -27,6 +28,7 @@
       <text class="tag {{item.status === 'COMPLETED' ? 'dark' : 'warm'}}" >{{item.statusLabel}}</text >
       <text wx:if="{{item.overall_score !== null}}" class="record-score" >{{item.scoreLabel}}<text>分</text></text >
     </view >
+    <view wx:if="{{item.lifetimeText}}" class="sub section">{{item.lifetimeText}}</view>
     <view class="record-footer between" >
       <text class="sub" >{{item.config.duration_minutes}} 分钟 · {{item.config.question_count}} 道主问题</text >
       <view class="row gap" >

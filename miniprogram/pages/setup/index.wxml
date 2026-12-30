@@ -1,4 +1,5 @@
 <view class="page has-action">
+  <ai-content-notice wx:if="{{job || busy}}"/>
   <view class="steps" >
     <view class="step active" >
       <text class="step-no">01</text>

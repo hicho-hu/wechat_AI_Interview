@@ -28,12 +28,12 @@ async function upload(filePath, metadata, onProgress, options = {}) {
   current();
   const size = bytes.byteLength;
   const limit =
-    metadata.media_type === "RESUME" ? 10 * 1024 * 1024 : 32 * 1024 * 1024;
+    metadata.media_type === "RESUME" ? 10 * 1024 * 1024 : metadata.media_type === "PRACTICE_AUDIO" ? 512 * 1024 * 1024 : 32 * 1024 * 1024;
   if (!size || size > limit)
     throw new Error(
       metadata.media_type === "RESUME"
         ? "简历大小需在 10MB 以内"
-        : "录制文件需在 32MB 以内，请重新录制",
+        : metadata.media_type === "PRACTICE_AUDIO" ? "录制文件需在 512MB 以内，请重新录制" : "录制文件需在 32MB 以内，请重新录制",
     );
   if (options.ticket) {
     const state = await api.request("/media/" + options.ticket.asset_id);

@@ -1,3 +1,4 @@
+const { interviewLifetime } = require("./lifecycle.js");
 const { parseDate } = require("./date.js");
 const modes = { TEXT: "文字面试", VOICE: "语音面试", VIDEO: "视频面试" };
 const statuses = {
@@ -26,7 +27,8 @@ function interviewView(row) {
   return {
     ...row,
     modeLabel: modes[row.mode] || row.mode,
-    statusLabel: statuses[row.status] || row.status,
+    statusLabel: row.lifecycle_expired ? "已超时结束" : statuses[row.status] || row.status,
+    ...interviewLifetime(row),
     dateLabel: dateText(row.created_at),
     scoreLabel: row.overall_score == null ? "—" : Math.round(row.overall_score),
     reportable: ["COMPLETED", "FINISHING", "REPORT_FAILED"].includes(
@@ -49,12 +51,13 @@ function selectTab(page, index) {
   if (typeof page.getTabBar === "function" && page.getTabBar())
     page.getTabBar().setData({ selected: index });
 }
-function confirm(title, content, confirmText = "确定") {
+function confirm(title, content, confirmText = "确定", cancelText = "取消") {
   return new Promise((resolve) =>
     wx.showModal({
       title,
       content,
-      confirmText,
+      confirmText: Array.from(confirmText).slice(0, 4).join(""),
+      cancelText,
       confirmColor: "#22664e",
       success: (r) => resolve(r.confirm),
       fail: () => resolve(false),

@@ -6,6 +6,7 @@ class VoiceGate {
     let power = 0;
     for (let n = 0; n < count; n++) { const sample = pcm.getInt16(n * 2, true) / 32768; power += sample * sample; }
     const rms = Math.sqrt(power / count), ms = count / 16;
+    this.lastRms = rms;
     const voiced = rms > Math.max(0.012, this.noise * 2.8);
     if (voiced) this.options.onVoice?.();
     this.elapsed += ms;
@@ -23,10 +24,7 @@ class VoiceGate {
     }
     else { this.quiet += ms; this.resumeMs = 0; }
     if (this.active && this.voiced >= 280) {
-      if (this.elapsed >= (this.options.maxMs || 170000) && !this.limited) {
-        this.limited = true;
-        if (this.options.onLimit) this.options.onLimit(); else this.flush();
-      } else if (this.quiet >= (this.options.silenceMs || (this.options.onPause ? 400 : 850))) {
+      if (this.quiet >= (this.options.silenceMs || (this.options.onPause ? 400 : 850))) {
         if (this.options.onPause) this.options.onPause(this.quiet); else this.flush();
       }
     }

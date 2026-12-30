@@ -1,5 +1,6 @@
 <view class="page has-action report-page" >
-  <view wx:if="{{videoPending}}" class="notice section">还有 {{videoPending}} 段录像待上传，请保持小程序联网，完成后可回放视频。录音与报告不受影响。</view>
+  <ai-content-notice wx:if="{{report || pending}}"/>
+  <view wx:if="{{videoPending}}" class="notice section">还有 {{videoPending}} 段录像待上传，请保持小程序联网，完成后可回放视频。<button class="link" bindtap="retryVideoUploads" loading="{{retryingVideo}}" disabled="{{retryingVideo}}"><text class="button-label">重试上传录像</text></button></view>
 
   <state-card wx:if="{{loading}}" title="正在读取你的复盘" loading />
   <view wx:if="{{pending}}" class="report-pending card" >
@@ -11,9 +12,10 @@
   <view wx:if="{{error}}" class="notice error section" >{{error}}<button wx:if="{{retryable}}" class="secondary retry-button" bindtap="retry" loading="{{busy}}" ><text class="button-label">重试生成报告</text></button >
     <button wx:else class="link" bindtap="load"><text class="button-label">刷新报告</text></button>
   </view >
+  <view wx:if="{{!report && interview.closingMessage && (pending || interview.status === 'REPORT_FAILED')}}" class="card section"><view class="section-title">面试官结束语</view><view class="sub prewrap section">{{interview.closingMessage}}</view></view>
   <block wx:if="{{report}}" >
     <view class="title">面试复盘</view >
-    <view class="sub report-meta" >{{interview.job_title}} · {{interview.dateLabel}}</view >
+    <view class="sub report-meta" >{{interview.job_title}} · {{interview.modeLabel}} · {{report.dateLabel || interview.dateLabel}} · 报告 V{{report.version}}</view >
     <view class="score-card" >
       <view class="between" >
         <view >
@@ -108,8 +110,9 @@
           </view>
           <view class="label"><text class="label-text">你的回答</text></view >
           <view class="answer-quote prewrap" >{{item.turn.transcript || '本轮未保存转写内容'}}</view >
-          <button wx:if="{{item.turn.answer_media}}" class="link" data-index="{{index}}" bindtap="replay" ><text class="button-label">{{playing === item.turn.answer_media.id ? '停止回放' : '回放原始回答'}} ↗</text></button >
-          <video wx:if="{{videoUrl && playing === item.turn.answer_media.id}}" src="{{videoUrl}}" class="review-video" controls />
+          <button wx:if="{{item.turn.answer_media}}" class="link" data-index="{{index}}" bindtap="replay"><text class="button-label">{{playingTurn === item.turn_id && playingKind === 'original' ? '停止回放' : '回放原始回答'}} ↗</text></button>
+          <button wx:if="{{interview.mode === 'VIDEO' && item.turn.answer_media.media_type === 'AUDIO'}}" class="link" data-index="{{index}}" data-audio-only="{{true}}" bindtap="replay"><text class="button-label">{{playingTurn === item.turn_id && playingKind === 'audio' ? '停止录音回放' : '播放完整录音'}}</text></button>
+          <video wx:if="{{videoUrl && playingTurn === item.turn_id}}" src="{{videoUrl}}" data-asset="{{playing}}" class="review-video" controls autoplay bindended="nextVideo" binderror="replayError" />
           <view wx:if="{{item.evidence.length}}" class="evidence" >
             <view class="label"><text class="label-text">回答证据</text></view >
             <view wx:for="{{item.evidence}}" wx:key="*this" wx:for-item="evidence" >“{{evidence}}”</view >
@@ -126,20 +129,20 @@
               <text>· {{point}}</text>
             </view >
           </view >
-          <view class="review-section" >
+          <view wx:if="{{item.hasReview !== false}}" class="review-section" >
             <view class="label"><text class="label-text">优化建议</text></view >
             <view class="point" wx:for="{{item.suggestions}}" wx:for-item="point" wx:key="*this" >
               <text>↗ {{point}}</text>
             </view >
           </view >
-          <view class="reference" >
+          <view wx:if="{{item.hasReview !== false && item.reference_approach}}" class="reference" >
             <view class="label"><text class="label-text">答题思路</text></view >
             <view class="sub prewrap">{{item.reference_approach}}</view >
             <view class="reference-note" >请结合真实经历使用。</view >
           </view >
         </block >
       </view >
-      <view wx:if="{{!reviews.length}}" class="empty-note" >本次暂无可点评的回答</view >
+      <view wx:if="{{!reviews.length}}" class="empty-note" >没有可用的回答证据，本次能力无法判断。</view >
     </block >
     <block wx:else >
       <view class="card" >
@@ -158,6 +161,7 @@
       </view >
       <view class="notice section" >使用相同配置复训，便于比较。</view >
     </block >
+    <view wx:if="{{interview.closingMessage}}" class="card section"><view class="section-title">面试官结束语</view><view class="sub prewrap section">{{interview.closingMessage}}</view></view>
     <view class="report-tools between" >
       <button class="link" bindtap="copy"><text class="button-label">复制完整复盘</text></button >
       <button class="link" bindtap="toggleFeedback"><text class="button-label">反馈点评问题</text></button>
@@ -168,6 +172,7 @@
       <textarea class="field textarea" value="{{feedback}}" maxlength="3000" placeholder="请描述问题，帮助我们改进点评质量" bindinput="inputFeedback" />
       <button class="secondary retry-button" bindtap="sendFeedback" loading="{{busy}}" disabled="{{busy || !feedback}}" ><text class="button-label">提交反馈</text></button>
     </view >
+    <button wx:if="{{interview.status === 'COMPLETED'}}" class="link section" bindtap="regenerate" disabled="{{busy}}"><text class="button-label">重新生成复盘</text></button>
     <view class="footer-note">{{report.disclaimer}}</view >
     <view class="fixed-action" >
       <button class="primary" bindtap="retrain"><text class="button-label">再练一次</text><text>↗</text></button>

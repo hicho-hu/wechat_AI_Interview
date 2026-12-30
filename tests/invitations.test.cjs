@@ -249,6 +249,7 @@ test("gift claim is present in every copied, timeline and native title without d
     sharing = h.load("utils/sharing");
   assert(sharing.timeline({ title: "公开报告" }).title.includes(offer));
   assert(sharing.copyContent(snapshot).includes(offer));
+  assert(sharing.copyContent(snapshot).includes("本服务内容由AI生成"));
   assert.equal(sharing.title(sharing.title("分享")).split(offer).length, 2);
 });
 
@@ -340,4 +341,5 @@ test("posters always draw the signup offer and long shared content cannot collid
     });
   assert.equal(result, "/synthetic-poster.png");
   assert(texts.some((t) => t.text === offer));
+  assert(texts.some((t) => t.text === "本服务内容由AI生成"));
 });

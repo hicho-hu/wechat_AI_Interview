@@ -6,7 +6,7 @@ function leaveGuard() {
       if (owner === token) return;
       owner = token;
       if (typeof wx.enableAlertBeforeUnload === "function") {
-        const result = wx.enableAlertBeforeUnload({ message: "面试尚未结束。离开后将暂停面试，已完成的回答会保留。确认离开？", fail() {} });
+        const result = wx.enableAlertBeforeUnload({ message: "离开当前页面将暂停面试，已记录的回答会保留。确定离开吗？", fail() {} });
         if (result?.catch) result.catch(() => {});
       }
     } else if (owner === token) {

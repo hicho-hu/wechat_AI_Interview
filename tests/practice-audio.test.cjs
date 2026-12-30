@@ -236,3 +236,10 @@ test("network failure keeps recording active and explains final recognition fall
   t.voice.cancel();
   t.voice.dispose();
 });
+
+
+test("practice closing requests and plays the separate authenticated speech endpoint", async()=>{
+  const t=playback();await t.p.toggle("closing");
+  assert.match(t.downloads[0].url,/\/question-practice\/sessions\/practice\/closing-audio\/content$/);
+  assert.equal(t.updates.at(-1).playing,"closing");t.contexts[0].ended();assert.equal(t.updates.at(-1).playing,0);
+});

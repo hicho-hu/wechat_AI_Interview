@@ -1,3 +1,4 @@
+const { AI_CONTENT_NOTICE } = require("../data/aiDisclosure.js");
 const api = require("./api.js");
 const sharing = require("./sharing.js");
 const { ensurePrivacy, nativeFailure } = require("./permissions.js");
@@ -19,7 +20,8 @@ async function poster(page, snapshot) {
   const ctx = canvas.getContext("2d"), [logo, code] = await Promise.all([loadImage(canvas, "/assets/brand/tiantian-ai-interview.png"), loadImage(canvas, codePath)]);
   ctx.fillStyle = "#f2f5eb"; ctx.fillRect(0,0,750,1100); ctx.fillStyle = "#ffffff"; ctx.fillRect(30,30,690,1040);
   ctx.drawImage(logo,65,65,84,84); ctx.fillStyle = "#204b39"; ctx.font = "bold 34px sans-serif"; ctx.fillText("天天AI面试",170,119);
-  ctx.font = "bold 40px sans-serif"; let y = lines(ctx,sharing.headline(snapshot.title, snapshot.scene),65,214,620,58,3);
+  ctx.fillStyle="#fff0cc";ctx.fillRect(65,160,620,46);ctx.fillStyle="#70450d";ctx.font="bold 25px sans-serif";ctx.fillText(AI_CONTENT_NOTICE,82,192);
+  ctx.fillStyle="#204b39";ctx.font = "bold 40px sans-serif"; let y = lines(ctx,sharing.headline(snapshot.title, snapshot.scene),65,260,620,58,3);
   if (snapshot.nickname) { ctx.font="26px sans-serif"; y=lines(ctx,snapshot.nickname,65,y+16,620,38,1); }
   if (snapshot.score != null) { ctx.font="bold 96px sans-serif"; ctx.fillText(String(snapshot.score),65,y+94); ctx.font="26px sans-serif";ctx.fillText("/ 100 训练评分",230,y+90);y+=150; }
   ctx.font="28px sans-serif"; y=lines(ctx,snapshot.question || (snapshot.growth ? `完成 ${snapshot.growth.interviews} 场面试，回答 ${snapshot.growth.answers} 道题，连续练习 ${snapshot.growth.streak} 天。` : sharing.description(snapshot)),65,y+18,620,43,Math.max(1,Math.min(5,Math.floor((730-y-18)/43))));

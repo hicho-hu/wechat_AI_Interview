@@ -5,6 +5,7 @@ const api = require("../../utils/api.js");
 const ui = require("../../utils/ui.js");
 const { upload } = require("../../utils/upload.js");
 const { authorizeMedia } = require("../../utils/consent.js");
+const { closingMessage } = require("../../features/conversation/closing.js");
 const permissions = require("../../utils/permissions.js");
 Page(sharePage({
   data: {
@@ -29,10 +30,18 @@ Page(sharePage({
     previous: [],
     showPrevious: false,
     cameraReady: false,
+    closingMessage: "",
+    statusBarHeight: 24, navBarHeight: 44,
   },
   onLoad(options) {
     this._alive = true;
     this._leaveGuard = leaveGuard();
+    try {
+      const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(), menu = wx.getMenuButtonBoundingClientRect?.();
+      this._windowWidth = info.windowWidth;
+      const statusBarHeight = info.statusBarHeight || 24;
+      this.setData({statusBarHeight, navBarHeight: menu ? Math.max(44, menu.height + 2 * (menu.top - statusBarHeight)) : 44});
+    } catch (_) {}
     this._visible = false;
     this.setData({ id: options.id || "" });
     this._audio = wx.createInnerAudioContext();
@@ -45,15 +54,19 @@ Page(sharePage({
     this._recorder = wx.getRecorderManager();
     this._onStart = () => {
       this._startingRecord = false;
-      this._recordAt = Date.now();
-      this.safeSet({ recording: true, recordingTime: "00:00" });
+      this._recordAt ||= Date.now();
+      this.safeSet({ recording: true, recordingTime: ui.clock((Date.now() - this._recordAt) / 1000) });
     };
     this._onStop = (r) => {
       this._startingRecord = false;
-      this.safeSet({ recording: false });
-      if (r.tempFilePath) this.saveMedia(r.tempFilePath, r.duration, "AUDIO");
+      const renew = this._continuousRecording && r.duration >= 55000;
+      if (!renew) this._continuousRecording = false;
+      this._segmentSave = (r.tempFilePath ? this.saveMedia(r.tempFilePath, r.duration, "AUDIO") : Promise.resolve())
+        .then(() => { if (renew && this._continuousRecording && this._alive && this._visible) this.startNativeSegment(); else this.safeSet({recording: false}); })
+        .catch(error => {this._continuousRecording = false; this.safeSet({recording: false, error: error.message});});
     };
     this._onRecordError = (error) => {
+      this._continuousRecording = false;
       this._startingRecord = false;
       this.safeSet({
         recording: false,
@@ -75,6 +88,7 @@ Page(sharePage({
       this.setData({ loading: false });
       return;
     }
+    this._leaveGuard.set(true);
     if (this._pausePromise) await this._pausePromise;
     await this.refresh();
     if (this._visible && this._alive)
@@ -85,6 +99,7 @@ Page(sharePage({
     this.safeSet({ cameraReady: false });
     clearTimeout(this._pollTimer);
     clearInterval(this._clockTimer);
+    clearTimeout(this._closingTimer);
     this.stopAudio();
     this.stopRecording();
     if (
@@ -107,6 +122,7 @@ Page(sharePage({
     this._visible = false;
     clearTimeout(this._pollTimer);
     clearInterval(this._clockTimer);
+    clearTimeout(this._closingTimer);
     this._audio.destroy();
     this._recorder.offStart(this._onStart);
     this._recorder.offError(this._onRecordError);
@@ -114,6 +130,27 @@ Page(sharePage({
     if (this.data.recording || this._startingRecord)
       setTimeout(() => this._recorder.offStop(this._onStop), 2000);
     else this._recorder.offStop(this._onStop);
+  },
+  async back() {
+    if (this._backPending) return;
+    this._backPending = true;
+    try {
+      const unfinished = !!this.data.id && !["FINISHING", "COMPLETED", "REPORT_FAILED", "CANCELLED"].includes(this.data.interview?.status);
+      if (unfinished && !await ui.confirm("离开当前面试？", "离开当前页面将暂停面试，已记录的回答会保留。确定离开吗？", "暂停离开", "继续面试")) return;
+      this.stopRecording();
+      if (this._segmentSave) await this._segmentSave;
+      this.saveDraft();
+      if (this.data.interview?.status === "IN_PROGRESS") this.apply(await api.post("/interviews/" + this.data.id + "/pause"));
+      this._leaving = true; this._leaveGuard.set(false);
+      wx.navigateBack({delta: 1, fail: () => wx.switchTab({url: "/pages/history/index"})});
+    } catch (error) {this._leaving = false; api.showError(error);}
+    finally {this._backPending = false;}
+  },
+  leaveTouchStart(event) {const touch = event.touches?.[0]; if (touch) this._leaveTouch = {x: touch.clientX, y: touch.clientY};},
+  leaveTouchEnd(event) {
+    const start = this._leaveTouch, end = event.changedTouches?.[0]; this._leaveTouch = null;
+    if (!start || !end || (start.x > 32 && start.x < (this._windowWidth || 375) - 32)) return;
+    if (Math.abs(end.clientX - start.x) >= 90 && Math.abs(end.clientY - start.y) <= 45) this.back();
   },
   safeSet(value) {
     if (this._alive) this.setData(value);
@@ -133,17 +170,13 @@ Page(sharePage({
         wx.redirectTo({ url: "/pages/conversation/index?id=" + encodeURIComponent(row.id) });
         return;
       }
-      if (row.mode !== "TEXT" && !["FINISHING", "COMPLETED", "REPORT_FAILED"].includes(row.status)) {
-        this._visible = false;
-        wx.redirectTo({ url: "/pages/conversation/index?id=" + encodeURIComponent(row.id) });
+      const previous = this.data.interview;
+      if (["FINISHING", "COMPLETED", "REPORT_FAILED"].includes(row.status)) {
+        if (this.data.closingMessage || ["IN_PROGRESS", "PAUSED"].includes(previous?.status)) this.showClosing(row);
+        else this.viewReport();
         return;
       }
       this.apply(row);
-      if (["FINISHING", "COMPLETED", "REPORT_FAILED"].includes(row.status)) {
-        this._visible = false;
-        wx.redirectTo({ url: "/pages/report/index?id=" + row.id });
-        return;
-      }
       if (
         row.current_question &&
         row.current_question.status !== "WAITING_ANSWER" &&
@@ -175,7 +208,7 @@ Page(sharePage({
     }
   },
   apply(row) {
-    this._leaveGuard.set(row.status === "IN_PROGRESS");
+    if (this._visible) this._leaveGuard.set(!this._leaving && ["IN_PROGRESS", "PAUSED", "READY", "PREPARING", "DRAFT"].includes(row.status));
     const question = row.current_question;
     const changed =
       !this.data.question ||
@@ -357,37 +390,14 @@ Page(sharePage({
       }
       this._recordTurn = this.data.question.id;
       this._recordDraftKey = this._draftKey;
+      this._continuousRecording = true;
+      this._recordAt = Date.now();
+      this._recordingSegments = [];
       if (this.data.inputMode === "VIDEO") {
         if (!this.data.cameraReady) throw new Error("摄像头正在准备，请稍候");
         this._camera = wx.createCameraContext();
-        this._recordAt = Date.now();
-        this._camera.startRecord({
-          timeout: 120,
-          timeoutCallback: (r) => this.videoStopped(r),
-          success: () => {
-            this._startingRecord = false;
-            this.safeSet({ recording: true });
-          },
-          fail: (error) => {
-            this._startingRecord = false;
-            this.safeSet({
-              permissionIssue: permissions.issue(
-                permissions.nativeFailure(error, {
-                  apiName: "CameraContext.startRecord",
-                  scope: "scope.camera",
-                }),
-              ),
-            });
-          },
-        });
-      } else
-        this._recorder.start({
-          duration: 180000,
-          sampleRate: 16000,
-          numberOfChannels: 1,
-          encodeBitRate: 48000,
-          format: "mp3",
-        });
+      }
+      this.startNativeSegment();
     } catch (e) {
       this._startingRecord = false;
       this.safeSet({
@@ -396,7 +406,17 @@ Page(sharePage({
       });
     }
   },
+  startNativeSegment() {
+    this._segmentAt = Date.now();
+    if (this.data.inputMode === "VIDEO") this._camera.startRecord({
+      timeout: 60, timeoutCallback: result => this.videoStopped(result),
+      success: () => {this._startingRecord = false; this.safeSet({recording: true});},
+      fail: error => {this._continuousRecording = false; this._startingRecord = false; this.safeSet({recording: false, permissionIssue: permissions.issue(permissions.nativeFailure(error, {apiName: "CameraContext.startRecord", scope: "scope.camera"}))});},
+    });
+    else this._recorder.start({duration: 60000, sampleRate: 16000, numberOfChannels: 1, encodeBitRate: 48000, format: "mp3"});
+  },
   stopRecording() {
+    this._continuousRecording = false;
     if (!this.data.recording && !this._startingRecord) return;
     if (this.data.inputMode === "VIDEO" && this._camera)
       this._camera.stopRecord({
@@ -407,23 +427,15 @@ Page(sharePage({
   },
   videoStopped(result) {
     this._startingRecord = false;
-    this.safeSet({ recording: false });
-    if (!result.tempVideoPath) return;
-    wx.getVideoInfo({
-      src: result.tempVideoPath,
-      success: (info) =>
-        this.saveMedia(
-          result.tempVideoPath,
-          Math.round(info.duration * 1000),
-          "VIDEO",
-        ),
-      fail: () =>
-        this.saveMedia(
-          result.tempVideoPath,
-          Math.min(120000, Date.now() - this._recordAt),
-          "VIDEO",
-        ),
-    });
+    const elapsed = Date.now() - this._segmentAt;
+    const renew = this._continuousRecording && elapsed >= 55000;
+    if (!renew) this._continuousRecording = false;
+    if (!result.tempVideoPath) {this.safeSet({recording: false}); return;}
+    this._segmentSave = new Promise(resolve => wx.getVideoInfo({src: result.tempVideoPath,
+      success: info => resolve(Math.round(info.duration * 1000)), fail: () => resolve(elapsed)}))
+      .then(duration => this.saveMedia(result.tempVideoPath, duration, "VIDEO"))
+      .then(() => {if (renew && this._continuousRecording && this._alive && this._visible) this.startNativeSegment(); else this.safeSet({recording: false});})
+      .catch(error => {this._continuousRecording = false; this.safeSet({recording: false, error: error.message});});
   },
   async saveMedia(path, duration, type) {
     const key = this._recordDraftKey;
@@ -439,13 +451,12 @@ Page(sharePage({
         fail: () => resolve(path),
       }),
     );
-    const media = {
-      path: saved,
-      duration,
-      type,
-      label: ui.clock(duration / 1000),
-      turnId,
-    };
+    const segment = {path: saved, duration, type, turnId};
+    this._recordingSegments ||= [];
+    this._recordingSegments.push(segment);
+    const segments = this._recordingSegments.slice();
+    const total = segments.reduce((sum, part) => sum + part.duration, 0);
+    const media = {...segments[0], duration: total, segments, label: ui.clock(total / 1000)};
     const draft = wx.getStorageSync(key) || {};
     wx.setStorageSync(key, { ...draft, media });
     if (this._alive && this.data.question && this.data.question.id === turnId)
@@ -502,24 +513,16 @@ Page(sharePage({
       let payload;
       if (this.data.inputMode === "TEXT") payload = { text };
       else {
-        if (!media.assetId) {
-          const ticket = await upload(media.path, {
-            filename:
-              "answer-" + turn.id + (media.type === "VIDEO" ? ".mp4" : ".mp3"),
-            content_type: media.type === "VIDEO" ? "video/mp4" : "audio/mpeg",
-            media_type: media.type,
-            interview_id: this.data.id,
-            turn_id: turn.id,
-            duration_ms: media.duration,
-          });
-          media.assetId = ticket.asset_id;
-          this.setData({ media });
-          this.saveDraft();
+        const parts = media.segments?.length ? media.segments : [media];
+        for (const part of parts) {
+          if (part.assetId) continue;
+          const ticket = await upload(part.path, {filename: "answer-" + turn.id + (part.type === "VIDEO" ? ".mp4" : ".mp3"),
+            content_type: part.type === "VIDEO" ? "video/mp4" : "audio/mpeg", media_type: part.type,
+            interview_id: this.data.id, turn_id: turn.id, duration_ms: part.duration});
+          part.assetId = ticket.asset_id;
+          this.setData({media}); this.saveDraft();
         }
-        payload = {
-          asset_id: media.assetId,
-          client_duration_ms: media.duration,
-        };
+        payload = {...(parts.length > 1 ? {asset_ids: parts.map(part => part.assetId)} : {asset_id: parts[0].assetId}), client_duration_ms: media.duration};
       }
       await api.post(
         "/interviews/" + this.data.id + "/turns/" + turn.id + "/submit",
@@ -576,17 +579,30 @@ Page(sharePage({
     this.setData({ busy: true, error: "" });
     this.stopAudio();
     try {
-      await api.post(
+      const result = await api.post(
         "/interviews/" + this.data.id + "/finish",
         { reason: "USER" },
         { key: api.actionKey("finish-" + this.data.id, { reason: "USER" }) },
       );
-      wx.redirectTo({ url: "/pages/report/index?id=" + this.data.id });
+      this.showClosing({ ...this.data.interview, status: result.report_status || "FINISHING", closing_message: result.closing_message });
     } catch (e) {
       this.setData({ error: e.message });
     } finally {
       this.setData({ busy: false });
     }
+  },
+  showClosing(row) {
+    if (!this._alive || this._reportOpened) return;
+    this.stopAudio(); this._leaveGuard.set(false);
+    this.safeSet({ interview: ui.interviewView(row), question: null, loading: false, closingMessage: row.closing_message || closingMessage(row.config?.language) });
+    clearTimeout(this._closingTimer);
+    if (this._visible) this._closingTimer = setTimeout(() => this.viewReport(), 4500);
+  },
+  viewReport() {
+    if (!this._alive || this._reportOpened) return;
+    this._reportOpened = true; this._visible = false; this._leaveGuard.set(false);
+    clearTimeout(this._closingTimer);
+    wx.redirectTo({ url: "/pages/report/index?id=" + encodeURIComponent(this.data.id) });
   },
   async cancel() {
     if (

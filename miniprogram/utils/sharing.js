@@ -1,3 +1,4 @@
+const { AI_CONTENT_NOTICE } = require("../data/aiDisclosure.js");
 const api = require("./api.js");
 const pendingKey = "interviewer.share.entry";
 const WELCOME_OFFER = "注册送3次通用面试权益";
@@ -346,6 +347,7 @@ function copyContent(snapshot) {
     snapshot?.score == null ? "" : "训练评分：" + snapshot.score,
     "点开链接，先练一场：",
     snapshot?.web_url || "https://ai-ms.me/",
+    AI_CONTENT_NOTICE + " · AI提问与复盘仅供练习参考",
     "天天AI面试 · 让下一场面试，多一份准备",
   ]
     .filter(Boolean)

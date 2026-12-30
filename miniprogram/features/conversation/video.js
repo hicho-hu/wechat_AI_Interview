@@ -9,7 +9,7 @@ const shader = (gl, type, source) => {
   if (!gl.getShaderParameter(value, gl.COMPILE_STATUS)) throw new Error("摄像头画面处理不可用");
   return value;
 };
-class VideoCapture {
+class NativeVideoCapture {
   static supported() { return typeof wx.createOffscreenCanvas === "function" && typeof wx.createMediaRecorder === "function"; }
   constructor(camera, onError) { this.camera = camera; this.onError = onError; }
   start() {
@@ -28,7 +28,7 @@ class VideoCapture {
   }
   release() { if (this.releaseEncoder) { this.releaseEncoder(); this.releaseEncoder = null; } }
   async startNative() {
-    if (!VideoCapture.supported() || !this.camera.onCameraFrame) throw new Error("当前微信不支持连续视频采集，请更新微信后重试");
+    if (!NativeVideoCapture.supported() || !this.camera.onCameraFrame) throw new Error("当前微信不支持连续视频采集，请更新微信后重试");
     this.canvas = wx.createOffscreenCanvas({ type: "webgl", width: 360, height: 640 });
     const gl = this.gl = this.canvas.getContext("webgl");
     if (!gl) throw new Error("当前手机无法创建视频画面，请重试或更新微信");
@@ -58,7 +58,7 @@ class VideoCapture {
     });
     this.recorder.on("error", () => this.fail(new Error("本轮视频编码中断")));
     await bounded(this.recorder.start(), 3000, "视频编码启动超时");
-    this.running = true; this.lastFrame = 0; this.frameCount = 0;
+    this.running = true; this.startedAt = Date.now(); this.lastFrame = 0; this.frameCount = 0;
     this.listener = this.camera.onCameraFrame(frame => {
       if (!this.running || this.stopRequested || Date.now() - this.lastFrame < 100 || this.drawing) return;
       this.lastFrame = Date.now(); this.drawing = true;
@@ -116,6 +116,56 @@ class VideoCapture {
     const native = this.recorder; this.recorder = null;
     if (native) { try { await bounded(native.destroy(), 2000, "视频资源释放超时"); } catch (_) {} }
     const extension = this.gl?.getExtension("WEBGL_lose_context"); if (extension) extension.loseContext();
+  }
+}
+// Each native encoder owns only a short clip. Rotation never ends the answer,
+// microphone, ASR or semantic turn manager.
+class VideoCapture {
+  static supported() { return NativeVideoCapture.supported(); }
+  constructor(camera, onError, audioOffsetMs = 0) { this.camera = camera; this.onError = onError; this.audioOffsetMs = audioOffsetMs; this.segments = []; }
+  start() {
+    if (!this.starting) {
+      this.startedAt = Date.now();
+      this.starting = this.startSegment();
+    }
+    return this.starting;
+  }
+  async startSegment() {
+    if (this.closed) return;
+    this.native = new NativeVideoCapture(this.camera, this.onError);
+    await this.native.start();
+    if (!this.closed) { this.timer = setTimeout(() => this.rotate().catch(error => this.onError(error)), 60000); this.timer?.unref?.(); }
+  }
+  async saveSegment() {
+    const native = this.native;
+    if (!native) return;
+    this.native = null;
+    const stoppedAt = Date.now();
+    const result = await native.stop();
+    if (result && native.startedAt != null) {
+      const offsetMs = this.audioOffsetMs + native.startedAt - this.startedAt;
+      const durationMs = Math.max(1, stoppedAt - native.startedAt);
+      this.segments.push({...result, offsetMs, durationMs});
+    }
+  }
+  rotate() {
+    if (this.rotating || this.closed) return this.rotating || Promise.resolve();
+    clearTimeout(this.timer);
+    this.rotating = this.saveSegment().then(() => this.startSegment()).finally(() => {this.rotating = null;});
+    return this.rotating;
+  }
+  stop() {
+    if (this.stopping) return this.stopping;
+    this.closed = true; clearTimeout(this.timer);
+    this.stopping = (async () => {
+      await this.starting?.catch(() => {});
+      await this.rotating?.catch(() => {});
+      try { await this.saveSegment(); }
+      catch (error) { if (!this.segments.length) throw error; this.onError(error); }
+      if (!this.segments.length) return null;
+      return {...this.segments[0], segmented: true, segments: this.segments};
+    })();
+    return this.stopping;
   }
 }
 module.exports = { VideoCapture };

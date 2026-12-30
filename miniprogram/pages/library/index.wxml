@@ -1,4 +1,5 @@
 <view class="page tab-page library-page">
+  <ai-content-notice wx:if="{{loggedIn && tab === 'history' && history.length}}"/>
  <view class="eyebrow">PRACTICE WITH REAL QUESTIONS</view><view class="page-title">大厂真题实操</view><view class="sub section">先选岗位，再按公司练习。AI围绕你的回答追问，最多三轮。</view>
  <view class="practice-benefits section"><view class="flex"><view class="section-title">{{quota.unlimited ? 'VIP已解锁全部真题' : '边练边发现提升方向'}}</view><view class="sub">{{quota ? (quota.unlimited ? '岗位筛选 · 多轮追问 · 六维复盘' : '剩余 ' + quota.remaining_unlocks + ' 次解锁，每完成一次模拟面试奖励 ' + quota.rules.interview_reward + ' 次') : '新用户可体验真题，VIP解锁全部题目'}}</view></view><button wx:if="{{!quota.unlimited}}" class="secondary small" bindtap="openVip">开通VIP</button><view wx:else class="membership-tag membership-tag--vip">VIP</view></view>
  <view class="section-tabs section"><button class="{{tab === 'companies' ? 'active' : ''}}" bindtap="switchSection" data-tab="companies">按公司练习</button><button class="{{tab === 'history' ? 'active' : ''}}" bindtap="switchSection" data-tab="history">作答记录</button></view>

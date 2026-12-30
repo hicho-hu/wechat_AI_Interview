@@ -20,7 +20,7 @@ try {
       deviceScaleFactor: 1,
     });
     await page.route("https://**/*", (route) => route.abort());
-    for (const fixture of scenarios) {
+    for (const fixture of (process.argv.includes("--feedback-only") ? scenarios.filter(item => item.name === "report-feedback") : scenarios)) {
       await page.setContent(
         renderPage(fixture.page, fixture.data, {
           width,
@@ -46,9 +46,39 @@ try {
             "VIP avatar identity does not match server membership",
           );
       }
+      const disclosure = await page.locator('ai-content-notice').count();
+      if (typeof fixture.aiNotice === 'boolean' && (disclosure > 0) !== fixture.aiNotice)
+        throw new Error('AI标识与实际内容状态不一致: ' + fixture.name);
+      if (disclosure) {
+        const valid = await page.locator('ai-content-notice').evaluateAll(nodes => nodes.every(node => {
+          const title = node.shadowRoot?.querySelector('.ai-content-title');
+          if (!title) return false;
+          const box = title.getBoundingClientRect();
+          return title.textContent === '本服务内容由AI生成' && parseFloat(getComputedStyle(title).fontSize) >= 11.9 && box.width > 0 && box.height > 0 && box.right <= innerWidth + 1;
+        }));
+        if (!valid) throw new Error('AI标识不可读或超出屏幕: ' + fixture.page);
+      }
+      if (fixture.name === "report-feedback" && !(await page.locator("experience-feedback").evaluate(node => !!node.shadowRoot?.querySelector(".feedback-dialog"))))
+        throw new Error("评价弹框测试未渲染实际组件");
       const measurements = await page.evaluate(() => {
         const errors = [];
         const width = innerWidth;
+        const feedback = document.querySelector("experience-feedback")?.shadowRoot;
+        if (feedback) {
+          const dialog = feedback.querySelector(".feedback-dialog").getBoundingClientRect();
+          const ratings = Array.from(feedback.querySelectorAll(".rating-row"));
+          if (ratings.length !== 5) errors.push("体验评价缺少评分维度");
+          for (const rating of ratings) {
+            const label = rating.querySelector(".rating-label");
+            const stars = Array.from(rating.querySelectorAll("button.star"));
+            const bounds = stars.map(star => star.getBoundingClientRect());
+            const labelBox = label.getBoundingClientRect();
+            if (stars.length !== 5 || bounds.some((box,index) => box.left < labelBox.right || box.right > dialog.right || box.width > 55 || box.width < 20 || (index && box.left < bounds[index-1].right)))
+              errors.push("星级评价按钮溢出或遮挡: " + label.textContent);
+            if (labelBox.height > parseFloat(getComputedStyle(label).lineHeight) + 2) errors.push("评价维度标题被挤成多行");
+            if (bounds.some(box => Math.abs((box.top + box.bottom) / 2 - (labelBox.top + labelBox.bottom) / 2) > 2)) errors.push("评价星级与标题未对齐");
+          }
+        }
         for (const camera of document.querySelectorAll(".camera-preview")) {
           const rect = camera.getBoundingClientRect();
           if (rect.width && Math.abs(rect.width / rect.height - 9 / 16) > 0.02)

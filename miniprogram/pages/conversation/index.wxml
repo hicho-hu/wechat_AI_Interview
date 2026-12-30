@@ -1,13 +1,18 @@
 <view class="conversation-nav" style="height:{{statusBarHeight + navBarHeight}}px;padding-top:{{statusBarHeight}}px"><view class="nav-row" style="height:{{navBarHeight}}px"><button class="nav-back" bindtap="back" aria-label="返回并确认离开"><text>‹</text><text class="nav-back-label">返回</text></button><text class="nav-title">天天AI面试</text></view></view>
-<view class="page live-page">
+<view class="page live-page" bindtouchstart="leaveTouchStart" bindtouchend="leaveTouchEnd">
+  <view wx:if="{{lifetimeText}}" class="notice section">{{lifetimeText}}</view>
+  <ai-content-notice compact wx:if="{{question || closing || (interview && (loadingMask || phase === 'preparing'))}}"/>
   <state-card wx:if="{{loading}}" kind="loading" title="正在连接面试" />
   <block wx:else>
     <view class="between live-heading"><view><view class="eyebrow">连续{{interview.mode === 'VIDEO' ? '视频' : '语音'}}面试</view><view class="job-title">{{interview.job_title}}</view></view><view class="timer">{{remaining}}</view></view>
-    <camera wx:if="{{cameraEnabled}}" class="camera-preview" device-position="front" flash="off" frame-size="medium" resolution="medium" bindinitdone="cameraReady" binderror="cameraError" />
-    <view class="live-interviewer"><image class="ai-avatar" src="/assets/brand/tiantian-ai-interview.png" mode="aspectFit"/><view><view class="ai-name">天天AI面试官</view><view class="phase {{phase}}">{{phaseLabel}}</view></view></view>
+    <view class="live-stage {{cameraEnabled ? 'has-camera' : ''}}">
+      <view class="live-interviewer"><image class="ai-avatar" src="/assets/brand/tiantian-ai-interview.png" mode="aspectFit"/><view><view class="ai-name">天天AI面试官</view><view class="phase {{phase}}">{{phaseLabel}}</view></view></view>
+      <view wx:if="{{cameraEnabled}}" class="camera-tile"><camera class="camera-preview" device-position="front" flash="off" frame-size="medium" resolution="medium" bindinitdone="cameraReady" binderror="cameraError"/><text class="camera-caption">我的画面</text></view>
+    </view>
     <view wx:if="{{question && phase !== 'closing'}}" class="card question-card"><view class="eyebrow">第 {{question.turn_no}} 轮 · {{question.competency || '面试提问'}}</view><view class="question-text" selectable>{{question.question}}</view></view>
-    <view wx:if="{{phase === 'questioning'}}" class="barge-hint section"><view class="sub">{{bargeEnabled ? '可直接开口回答，面试官会停止播报' : '播报结束后自动收音；也可选择立即回答'}}</view><button class="link" bindtap="interrupt"><text class="button-label">停止播报，立即回答</text></button></view>
+    <view wx:if="{{phase === 'questioning'}}" class="barge-hint section"><view class="sub">播报结束后自动聆听，提前回答可点击下方按钮</view><button class="link" bindtap="interrupt"><text class="button-label">停止播报，立即回答</text></button></view>
     <view wx:if="{{phase === 'listening' || phase === 'speaking' || phase === 'thinking'}}" class="live-listening"><view class="wave {{phase === 'speaking' ? 'active' : ''}}"><view></view><view></view><view></view><view></view><view></view></view><view>{{phase === 'thinking' ? '正在聆听，思考停顿时不会直接交卷' : phase === 'speaking' ? '正在记录，表达完整后自动接续，也可主动提交' : '请直接回答，也可在回答后点击提交'}}</view></view>
+    <button wx:if="{{phase === 'listening' && !canCompleteAnswer && interview.status === 'IN_PROGRESS'}}" class="link" bindtap="replayQuestion" disabled="{{busy || pausing || finishing}}"><text class="button-label">重听问题</text></button>
     <button wx:if="{{canCompleteAnswer && (phase === 'speaking' || phase === 'thinking' || phase === 'listening')}}" class="primary section manual-answer-submit" bindtap="completeAnswer" disabled="{{busy || pausing || finishing}}"><text class="button-label">回答完毕，提交答案</text></button>
     <view wx:if="{{idleNotice}}" class="notice section">{{idleNotice}}</view>
     <view wx:if="{{idleActions && (phase === 'listening' || phase === 'speaking' || phase === 'thinking')}}" class="section"><button class="secondary" bindtap="continueThinking"><text class="button-label">继续思考 / 补充</text></button><button class="link" bindtap="skipQuestion"><text class="button-label">跳过本题</text></button></view>
@@ -26,4 +31,4 @@
 <view wx:if="{{question && phase === 'paused'}}" class="card section"><button class="link" bindtap="shareQuestion"><text class="button-label">分享这道题，邀请好友挑战</text></button><button class="link" bindtap="askFriend"><text class="button-label">向好友求助</text></button></view>
 </view>
 
-<view wx:if="{{loadingMask}}" class="preparing-mask" catchtouchmove="blockTouch" catchtap="blockTouch"><view class="preparing-dialog" role="status"><view class="preparing-spinner"></view><view class="preparing-title">{{loadingText}}</view><view class="preparing-detail">{{waitingSeconds > 25 ? '仍在处理中，请稍候。进度会自动更新。' : '正在为你准备内容，请稍候…'}}</view><view wx:if="{{waitingSeconds > 0}}" class="preparing-seconds">已等待 {{waitingSeconds}} 秒</view><button wx:if="{{!loading && !finishing}}" class="link" bindtap="finish"><text class="button-label">取消连接并结束面试</text></button></view></view>
+<view wx:if="{{loadingMask}}" class="preparing-mask" catchtouchmove="blockTouch" catchtap="blockTouch"><view class="preparing-dialog" role="status"><view class="preparing-spinner"></view><view class="preparing-title">{{loadingText}}</view><ai-content-notice wx:if="{{interview}}" compact/><view class="preparing-detail">{{waitingSeconds > 25 ? '仍在处理中，请稍候。进度会自动更新。' : '正在为你准备内容，请稍候…'}}</view><view wx:if="{{waitingSeconds > 0}}" class="preparing-seconds">已等待 {{waitingSeconds}} 秒</view><button wx:if="{{!loading && !finishing}}" class="link" bindtap="finish"><text class="button-label">取消连接并结束面试</text></button></view></view>

@@ -450,6 +450,10 @@ export const scenarios = [
     elapsed: "02:30",
   }),
   scenario("report-pending", "report", { loading: false, pending: true }),
+  scenario("report-feedback", "report", {
+    loading: false, interview: { ...interview, answered: 8, durationLabel: "12:34", status: "COMPLETED" }, report, tab: "overview", evidenceOpen: false,
+    experienceFeedback: { open: true, busy: false, error: "", comment: "", stars: [1, 2, 3, 4, 5], rows: ["题目质量", "追问体验", "节奏安排", "交互流畅度", "整体满意度"].map((label, index) => ({ code: `rating-${index}`, label, score: index + 1 })) },
+  }),
   scenario("report-evidence", "report", {
     loading: false,
     interview: { ...interview, answered: 8, durationLabel: "12:34" },
@@ -856,3 +860,28 @@ const invitationFixture={code:"ABCDEFGH23",valid_invites:12,current_rule_invites
 scenarios.push(scenario("invitation-rewards", "invitations", {loading:false,invitation:invitationFixture,enabled:true,hasInviteeReward:true,inviterReward:"文字面试 4 次 + 语音面试 2 次 + 视频面试 1 次",inviteeReward:"语音面试 1 次",snapshot:{token:"public-invitation-token"},rewardRows:[{id:"r",label:"邀请好友奖励",amount:"文字面试 4 次 + 语音面试 2 次",date:"2026/12/27"}],recentRows:[{id:"friend",nickname:"认真准备每一次机会的求职者昵称比较长",date:"2026/12/27",initial:"认"}]}));
 scenarios.push(scenario("invitation-disabled", "invitations", {loading:false,invitation:{...invitationFixture,rules:{...invitationFixture.rules,enabled:false}},enabled:false,snapshot:{token:"public-invitation-token"},rewardRows:[],recentRows:[]}));
 scenarios.push(scenario("invitation-empty", "invitations", {loading:false,invitation:{...invitationFixture,valid_invites:0,reward_count:0},enabled:true,hasInviteeReward:false,inviterReward:"文字面试 1 次",inviteeReward:"暂无额外奖励",snapshot:{token:"public-invitation-token"},rewardRows:[],recentRows:[]}));
+
+// Empty/guest/error states must never look like generated output. Keep positive
+// checks for actual content and active generation so compliance is not weakened.
+for (const [name,page,data,aiNotice] of [
+ ['ai-history-guest','history',{loggedIn:false,items:[]},false],
+ ['ai-history-empty','history',{loggedIn:true,items:[],total:0},false],
+ ['ai-history-filter-empty','history',{loggedIn:true,items:[],total:12,filter:'PAUSED'},false],
+ ['ai-history-error','history',{loggedIn:true,items:[],error:'读取失败'},false],
+ ['ai-history-reading','history',{loggedIn:true,items:[],loading:true},false],
+ ['ai-history-data','history',{loggedIn:true,items:[interview],total:1},true],
+ ['ai-home-empty','home',{loggedIn:true,recent:[]},false],
+ ['ai-report-reading','report',{loading:true,pending:false,report:null},false],
+ ['ai-report-failed','report',{loading:false,pending:false,report:null,error:'报告生成失败'},false],
+ ['ai-report-generating','report',{loading:false,pending:true,report:null},true],
+ ['ai-report-data','report',{loading:false,pending:false,report,interview,reviews:[],turns:[]},true],
+ ['ai-share-missing','share',{loading:false,snapshot:null,error:'链接不存在'},false],
+ ['ai-share-reading','share',{loading:true,snapshot:null},false],
+ ['ai-share-invite','share',{loading:false,snapshot:{scene:'INVITE',title:'邀请好友',disclaimer:'注册权益按活动发放'}},false],
+ ['ai-share-report','share',{loading:false,snapshot:{scene:'REPORT',title:'面试复盘',score:80,disclaimer:'训练参考'}},true],
+ ['ai-setup-empty','setup',{job:null,busy:false},false],
+ ['ai-setup-generating','setup',{job:null,busy:true,progress:'正在分析岗位'},true],
+ ['ai-resumes-empty','resumes',{items:[],hasAiResumes:false,loading:false},false],
+ ['ai-conversation-missing','conversation',{interview:null,question:null,loadingMask:true,loading:true,error:'连接失败'},false],
+ ['ai-conversation-generating','conversation',{interview,question:null,loadingMask:true,loadingText:'正在生成问题',loading:false,phase:'preparing'},true],
+]) scenarios.push({...scenario(name,page,data),aiNotice});

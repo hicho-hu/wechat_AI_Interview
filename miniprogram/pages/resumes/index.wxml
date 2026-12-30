@@ -1,4 +1,5 @@
 <view class="page" >
+  <ai-content-notice wx:if="{{hasAiResumes}}"/>
   <view class="title resume-title">我的简历</view >
   <view class="upload-card {{selecting || uploading ? 'busy' : ''}}">
     <view class="upload-symbol"><app-icon name="message" size="50" /></view>

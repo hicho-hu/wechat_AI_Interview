@@ -1,0 +1,1 @@
+<view class="ai-content-notice {{compact ? 'compact' : ''}}" role="note" aria-label="AI生成内容提示"><view class="ai-content-mark" aria-hidden="true">AI</view><view class="ai-content-copy"><view class="ai-content-title">{{title}}</view><view wx:if="{{!compact}}" class="ai-content-detail">{{detail}}</view></view></view>

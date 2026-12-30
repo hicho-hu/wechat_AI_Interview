@@ -1,3 +1,4 @@
+const { showError: toastError } = require("./errorToast.js");
 const config = require("../config/index.js");
 const { normalizeOrigin } = require("../config/origin.js");
 const SESSION_KEY = "interviewer.session";
@@ -203,13 +204,8 @@ function ensureLogin() {
   wx.navigateTo({ url: "/pages/login/index" });
   return false;
 }
-function showError(error) {
-  wx.showToast({
-    title: error.message || "操作未完成，请重试",
-    icon: "none",
-    duration: 3000,
-  });
-}
+function showError(error) { toastError(error); }
+
 module.exports = {
   request,
   post,

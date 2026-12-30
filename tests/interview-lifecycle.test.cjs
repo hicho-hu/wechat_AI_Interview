@@ -93,3 +93,60 @@ test("early finish confirms an accepted background answer before requesting the 
   try{await f.room.finish();assert.equal(f.row().status,"FINISHING");}
   finally{await f.close();}
 });
+
+
+test("pausing during a pending resume waits for the server transition and pauses it", async()=>{
+  const f=setup(),api=f.h.load("utils/api"),post=api.post;let release;
+  api.post=async(path,...args)=>{
+    if(path.endsWith("/resume")) await new Promise(resolve=>{release=resolve;});
+    return post(path,...args);
+  };
+  const beginning=f.page.start();
+  try {
+    await until(()=>!!release);
+    const pausing=f.page.pause();
+    release();await Promise.all([beginning,pausing]);
+    assert.equal(f.row().status,"PAUSED");assert.equal(f.room.active,false);assert.equal(f.native.starts,0);
+  } finally {release?.();await beginning;await f.close();}
+});
+
+test("an unexpected recorder stop preserves quiet speech and serializes pause before resume",async()=>{
+  const f=setup();f.room.active=true;f.room.confirmed=true;f.room.turn=f.row().current_question;f.room.row.status="IN_PROGRESS";f.room.audioDone=true;
+  try {
+    await f.room.listen();await until(()=>f.room.capture?.started);
+    for(let n=0;n<10;n++)f.events.frame({frameBuffer:pcm(64,100)});
+    assert.equal(f.room.capture.userSpoken,false);
+    f.events.stop({});await f.room.pausing;
+    assert.equal(f.room.active,false);assert.equal(f.row().status,"PAUSED");assert.equal(f.writes.length,1);
+    assert(f.h.storage.get(f.room.key("one"))?.media?.path);
+  } finally {await f.close();}
+});
+
+test("a completed supplement recorded before the next question is assigned to that next turn",async()=>{
+  const f=setup(),room=f.room;room.active=true;room.confirmed=true;room.working=false;
+  const draft={turnId:"one",awaitingNext:true,pendingCommit:true,awaitingAfterNo:1,media:{path:"/synthetic/supplement.wav"},key:"supplement-key"};
+  f.h.wx.setStorageSync(room.key("one")+".supplement",draft);
+  room.deferredAnswer={turnId:"one",awaitingNext:true,awaitingAfterNo:1,promise:Promise.resolve(draft)};
+  room.row={...f.row(),status:"IN_PROGRESS",current_question:{id:"two",turn_no:2,status:"WAITING_ANSWER"}};
+  let sent;room.submit=async value=>{sent={...value};};
+  try {
+    await room.flushDeferred();assert.equal(sent.turnId,"two");assert.equal(sent.awaitingNext,false);
+    assert.equal(f.h.storage.get(room.key("one")+".supplement"),undefined);
+    assert.equal(f.h.storage.get(room.key("two")).key,"supplement-key");
+  } finally {await f.close();}
+});
+
+
+test("a lost resume response does not leave an invisible server-side interview running",async()=>{
+  const f=setup(),api=f.h.load("utils/api"),post=api.post;
+  api.post=async(path,...args)=>{
+    const result=await post(path,...args);
+    if(path.endsWith("/resume")) throw new Error("synthetic lost response");
+    return result;
+  };
+  try {
+    await f.page.start();
+    assert.equal(f.row().status,"PAUSED");assert.equal(f.room.active,false);assert.equal(f.native.starts,0);
+    assert(f.requests.some(r=>r.url.endsWith("/pause")));
+  } finally {await f.close();}
+});

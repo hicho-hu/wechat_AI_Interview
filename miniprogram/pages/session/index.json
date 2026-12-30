@@ -1,5 +1,6 @@
 {
   "navigationBarTitleText": "模拟面试",
   "disableScroll": false,
-  "disableSwipeBack": true
+  "disableSwipeBack": true,
+  "navigationStyle": "custom"
 }

@@ -1,10 +1,10 @@
 const api = require("../../utils/api.js");
 const labels = {
-  question_quality: "问题质量",
+  question_quality: "题目质量",
   followup_experience: "追问体验",
-  pacing: "面试节奏",
+  pacing: "节奏安排",
   interaction: "交互流畅度",
-  overall: "整体体验",
+  overall: "整体满意度",
 };
 Component({
   properties: {
@@ -62,9 +62,9 @@ Component({
           !result.feedback &&
           !wx.getStorageSync("interviewer.experience-dismissed." + key)
         )
-          this.setData({ open: true });
+          this.setData({ open: true, rows: Object.keys(labels).map(code => ({ code, label: result.dimensions?.[code] || labels[code], score: 0 })), comment: "", error: "" });
       } catch (_) {
-        this.checked = null;
+        if (this.scope?.key === key) this.checked = null;
       }
     },
     rate(event) {
@@ -91,6 +91,7 @@ Component({
       if (this.data.busy || !this.scope) return;
       if (this.data.rows.some((row) => row.score < 1)) {
         this.setData({ error: "请给每个维度选择1至5颗星" });
+        api.showError(new Error("请给每个维度选择1至5颗星"));
         return;
       }
       const scope = this.scope;
@@ -108,14 +109,14 @@ Component({
       this.setData({ busy: true, error: "" });
       try {
         await api.post("/experience-feedback", body, { key: this.attempt.key });
-        if (this.alive && api.session()?.user.uid === scope.uid) {
+        if (this.alive && this.scope?.key === scope.key && api.session()?.user.uid === scope.uid) {
           this.setData({ open: false });
           wx.showToast({ title: "感谢你的反馈", icon: "success" });
         }
       } catch (error) {
-        if (this.alive) this.setData({ error: error.message });
+        if (this.alive && this.scope?.key === scope.key) { this.setData({ error: error.message }); api.showError(error); }
       } finally {
-        if (this.alive) this.setData({ busy: false });
+        if (this.alive && this.scope?.key === scope.key) this.setData({ busy: false });
       }
     },
   },

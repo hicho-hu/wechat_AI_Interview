@@ -120,7 +120,7 @@ class AnswerBoundary {
       text = this.text;
     this.checked = text;
     const pending = Promise.resolve().then(() =>
-      this.check({ transcript: text, silence_ms: Math.min(180000, Math.round(quietMs)), revision }),
+      this.check({ transcript: Array.from(text).slice(-6000).join(""), silence_ms: Math.min(180000, Math.round(quietMs)), revision }),
     );
     this.pending = pending;
     pending

@@ -27,7 +27,7 @@ class PcmPlayer {
   }
   begin() {
     this.stop(); this.mode = "pcm"; this.ended = false; this.done = false; this.endAt = 0; this.fallbackFrames = false; this.started = false;
-    this.lastClock = 0; this.lastAdvance = Date.now(); this.startedAt = Date.now(); this.resume();
+    this.lastClock = 0; this.lastAdvance = Date.now(); this.startedAt = Date.now(); this.lastAppendAt = Date.now(); this.resume(); this.watch();
   }
   watch() { if (!this.watchTimer) this.watchTimer = setInterval(() => this.tick(), 150); }
   tick() {
@@ -36,6 +36,7 @@ class PcmPlayer {
     if (Number.isFinite(clock) && clock > this.lastClock + 0.01) { this.lastClock = clock; this.lastAdvance = now; }
     if (this.mode === "pcm") {
       if (this.ended && Number.isFinite(clock) && clock >= this.endAt + 0.08) { this.complete(); return; }
+      if (!this.ended && !this.nodes.size && now - this.lastAppendAt > 3500) { this.fail("语音分片暂时中断，正在恢复完整播报"); return; }
       if (this.nodes.size && now - this.lastAdvance > 2200) this.fail("语音通道切换超时，正在恢复播放");
     } else {
       const duration = this.audio?.duration;
@@ -53,7 +54,9 @@ class PcmPlayer {
     for (let i = 0; i < target.length; i++) target[i] = input.getInt16(i * 2, true) / 32768;
     const source = this.context.createBufferSource(); source.buffer = buffer; source.connect(this.context.destination);
     const first = !this.endAt;
-    const when = Math.max(this.context.currentTime + (first ? 0.12 : 0.005), this.endAt || 0);
+    const starved = !first && this.endAt < this.context.currentTime + 0.01;
+    const when = Math.max(this.context.currentTime + (first ? 0.24 : starved ? 0.12 : 0.005), this.endAt || 0);
+    this.lastAppendAt = Date.now();
     this.endAt = when + target.length / sampleRate; this.nodes.add(source);
     const epoch = this.epoch;
     source.onended = () => { this.nodes.delete(source); try { source.disconnect(); } catch (_) {} if (epoch === this.epoch && this.ended && !this.nodes.size) this.complete(); };
@@ -68,7 +71,7 @@ class PcmPlayer {
   }
   complete() { if (this.done) return; this.done = true; this.mode = ""; clearInterval(this.watchTimer); this.watchTimer = null; this.onEnded(); }
   fail(message) { if (!this.mode || this.done) return; this.lastFailure = this.mode; this.stop(); this.onError(new Error(message)); }
-  play(url) {
+  play(url, local = false) {
     this.stop(); this.mode = "url"; this.done = false; this.started = false; this.lastClock = 0; this.lastAdvance = Date.now(); this.startedAt = Date.now();
     // Native stop/error callbacks can arrive after another question starts.
     // Give each URL an independent context and guard every callback by epoch.
@@ -81,7 +84,7 @@ class PcmPlayer {
       audio.onError(() => { if (current()) this.fail("题目语音播放失败，您可阅读问题后继续作答"); });
       if (audio.onStop) audio.onStop(() => { if (current()) this.fail("语音通道被中断，正在恢复收音"); });
       if (audio.onPlay) audio.onPlay(() => { if (current() && !this.started) { this.started = true; this.onStarted(); } });
-      audio.src = api.absoluteUrl(url); audio.play(); this.watch();
+      audio.src = local ? url : api.absoluteUrl(url); audio.play(); this.watch();
     } catch (_) { this.fail("题目语音暂不可用，您可阅读问题后继续作答"); }
   }
   stop() {

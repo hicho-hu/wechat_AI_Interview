@@ -6,6 +6,7 @@ const permissions = require("../../utils/permissions.js");
 Page(sharePage({
   data: {
     items: [],
+    hasAiResumes: false,
     loading: true,
     uploading: false,
     selecting: false,
@@ -63,6 +64,7 @@ Page(sharePage({
       if (this._alive)
         this.setData({
           items,
+          hasAiResumes: items.some((r) => r.available !== false && ["READY", "PENDING", "PROCESSING", "PARSING"].includes(r.parse_status)),
           total: data.total,
           page,
           hasMore: items.length < data.total,

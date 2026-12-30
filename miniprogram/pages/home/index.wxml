@@ -1,4 +1,5 @@
 <view class="page tab-page home">
+  <ai-content-notice compact wx:if="{{loggedIn && recent.length}}"/>
   <view class="between brand-row" >
     <view class="row gap" >
       <view class="brand-mark" >
@@ -117,5 +118,4 @@
   </view >
   <legal-footer />
 
-<view class="card section"><view class="section-title">和好友一起练习</view><button class="secondary section" bindtap="invite"><text class="button-label">邀好友注册，送TA3次面试权益</text></button><button class="secondary section" bindtap="library"><text class="button-label">大厂真题实操</text></button></view>
 </view>

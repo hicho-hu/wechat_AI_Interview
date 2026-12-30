@@ -58,7 +58,8 @@
     "state-card": "/components/state-card/index",
     "legal-footer": "/components/legal-footer/index",
     "copy-fallback": "/components/copy-fallback/index",
-    "experience-feedback": "/components/experience-feedback/index"
+    "experience-feedback": "/components/experience-feedback/index",
+    "ai-content-notice": "/components/ai-content-notice/index"
   },
   "__usePrivacyCheck__": true,
   "style": "v2",

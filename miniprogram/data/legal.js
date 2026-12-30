@@ -1,4 +1,5 @@
 const operator = "杭州超创慧果智能科技有限公司";
+const { AI_CONTENT_NOTICE, AI_LABELING_RULE, AI_SHARING_RULE } = require("./aiDisclosure.js");
 const policies = {
   terms: {
     title: "用户协议",
@@ -7,6 +8,14 @@ const policies = {
     notice:
       "请在注册或使用服务前阅读本协议，特别是服务范围、付费权益、知识产权和责任承担条款。您主动勾选同意后，方可使用需要账号或内容处理授权的功能。",
     sections: [
+      {
+        title: "AI生成内容标识与使用须知",
+        paragraphs: [
+          AI_LABELING_RULE,
+          AI_SHARING_RULE,
+          "AI输出可能存在错误、遗漏或偏差。使用技术知识、参考回答和训练建议前请自行核验；不要提交与练习无关的敏感资料、商业秘密或第三方个人信息。",
+        ],
+      },
       {
         title: "一、服务范围与适用对象",
         paragraphs: [
@@ -73,6 +82,13 @@ const policies = {
     notice:
       "简历、回答及录音录像可能包含个人信息。请仅提交与面试练习有关且您有权提供的内容；使用语音或视频功能时，系统会另行请求麦克风或摄像头权限。",
     sections: [
+      {
+        title: "AI生成内容与个人信息提示",
+        paragraphs: [
+          "本服务内容由AI生成。模型可能基于您主动提交的岗位、简历及回答生成分析和建议；相关数据仍按照本政策约定的处理目的和授权范围使用。",
+          "AI标识用于说明内容来源，不构成额外收集个人信息的授权。生成内容可能涉及您已提供的信息，公开分享前请核对展示范围，避免泄露个人及第三方隐私。",
+        ],
+      },
       {
         title: "一、我们处理的信息与目的",
         paragraphs: [
@@ -142,8 +158,16 @@ const policies = {
     summary:
       "本声明适用于杭州超创慧果智能科技有限公司运营的 天天AI面试及其模拟面试、真题练习、AI讲解和复盘报告。请结合《用户协议》《隐私政策》一并阅读。",
     notice:
-      "AI生成内容及评分仅供面试练习参考，不构成实际招聘评价、录用承诺或其他专业认定。重要知识、技术细节及决策依据请自行核验。",
+      AI_CONTENT_NOTICE + "。AI生成内容及评分仅供面试练习参考，不构成实际招聘评价、录用承诺或其他专业认定。重要知识、技术细节及决策依据请自行核验。",
     sections: [
+      {
+        title: "AI生成合成内容声明",
+        paragraphs: [
+          "本服务内容由AI生成。AI提问、参考作答、岗位描述、简历分析、语音合成及复盘评价可能存在错误或不完整之处，均用于学习和模拟训练，不构成真实招聘评价、录用承诺或专业认定。",
+          AI_LABELING_RULE,
+          AI_SHARING_RULE,
+        ],
+      },
       {
         title: "一、内容准确性与练习结果",
         paragraphs: [
@@ -177,8 +201,15 @@ const policies = {
   ai: {
     title: "AI处理说明",
     summary: "杭州超创慧果智能科技有限公司提供基于用户主动提交内容的面试训练服务。",
-    notice: "AI输出仅供练习参考，请核验重要内容。",
+    notice: AI_CONTENT_NOTICE + "。AI提问、语音合成与分析可能存在错误，请核验重要内容。",
     sections: [
+      {
+        title: "生成合成内容标识",
+        paragraphs: [
+          AI_LABELING_RULE,
+          AI_SHARING_RULE,
+        ],
+      },
       {
         title: "AI 会做什么",
         paragraphs: [

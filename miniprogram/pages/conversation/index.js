@@ -1,3 +1,4 @@
+const { interviewLifetime } = require("../../utils/lifecycle.js");
 const { sharePage } = require("../../utils/sharePage.js");
 const sharing = require("../../utils/sharing.js");
 const api = require("../../utils/api.js");
@@ -15,6 +16,7 @@ Page(sharePage({
     this._alive = true; this._visible = false; this._id = options.id || ""; this._leaveGuard = leaveGuard();
     try {
       const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(), menu = wx.getMenuButtonBoundingClientRect?.();
+      this._windowWidth = info.windowWidth;
       const statusBarHeight = info.statusBarHeight || 24;
       this.setData({ statusBarHeight, navBarHeight: menu ? Math.max(44, menu.height + 2 * (menu.top - statusBarHeight)) : 44 });
     } catch (_) {}
@@ -26,7 +28,7 @@ Page(sharePage({
   syncUi() {
     if (!this._alive) return;
     const row = this.data.interview, phase = this.data.phase;
-    this._leaveGuard.set(this._visible && !this._leaving && !!this._id && !!api.session() && (!!row || this.data.loading) && !ended(row) && phase !== "closing");
+    if (this._visible) this._leaveGuard.set(!this._leaving && !!this._id && !!api.session() && (!!row || this.data.loading) && !ended(row) && phase !== "closing");
     const loadingMask = phase !== "closing" && !this.data.finishing && !this.data.error && !this.data.permissionIssue && (this.data.loading || phase === "preparing" || (this.data.busy && !this._room.active));
     const loadingText = this.data.loading ? "正在连接面试" : phase === "preparing" ? "正在生成面试官首问" : phase === "processing" ? "正在分析回答，生成下一问" : "正在连接音视频";
     if (loadingMask && !this._waitingSince) this._waitingSince = Date.now();
@@ -36,7 +38,8 @@ Page(sharePage({
   },
   async onShow() {
     this._visible = true;
-    if (!api.ensureLogin()) { this.setData({ loading: false }); return; }
+    if (!api.ensureLogin()) { this._leaveGuard.set(false); this.setData({ loading: false }); return; }
+    this.syncUi();
     if (this._hiding) await this._hiding;
     try {
       await this._room.load();
@@ -48,7 +51,7 @@ Page(sharePage({
   },
   onHide() {
     this.cancelConnecting();
-    this._visible = false; clearInterval(this._clock); this._leaveGuard.set(false);
+    this._visible = false; clearInterval(this._clock);
     this._hiding = this._room.pause().catch(e => { if (this._alive) { this.setData({ error: e.message }); this.syncUi(); } });
     this.setData({ cameraEnabled: false, cameraReady: false });
     if (wx.setKeepScreenOn) wx.setKeepScreenOn({ keepScreenOn: false, fail() {} });
@@ -69,7 +72,13 @@ Page(sharePage({
     const room = this._room, row = room?.row;
     if (!row?.config) return;
     const elapsed = (row.elapsed_seconds || 0) + (row.status === "IN_PROGRESS" ? (Date.now() - room.synced) / 1000 : 0);
-    const remaining = row.config.duration_minutes * 60 - elapsed;
+    const lifetime = interviewLifetime(row);
+    if (this.data.lifetimeText !== lifetime.lifetimeText) this.setData({lifetimeText: lifetime.lifetimeText});
+    if (lifetime.lifetimeExpired && !ended(row) && !this._checkingExpiry) {
+      this._checkingExpiry = true;
+      this._room.load().catch(error => this.setData({error: error.message})).finally(() => {this._checkingExpiry = false;});
+    }
+    const remaining = Math.min(row.config.duration_minutes * 60 - elapsed, lifetime.lifetimeRemaining ?? Infinity);
     const value = ui.clock(remaining); if (value !== this.data.remaining) this.setData({ remaining: value });
     return remaining;
   },
@@ -91,7 +100,7 @@ Page(sharePage({
       }
       if (current()) await this._room.start(this.data.interview.mode === "VIDEO" ? wx.createCameraContext() : null);
     } catch (e) { if (current()) this.setData({ error: e.isNativePermissionError ? "" : e.message, permissionIssue: permissions.issue(e) }); }
-    finally { if (sequence === this._startSequence) { clearTimeout(this._cameraTimer); this._cameraResolve = null; this._cameraReject = null; if (this._alive) { this.setData({ busy: false }); this.syncUi(); } } }
+    finally { if (sequence === this._startSequence) { clearTimeout(this._cameraTimer); this._cameraResolve = null; this._cameraReject = null; if (this._alive) { this.setData({ busy: false, ...(!this._room.active ? { cameraEnabled: false, cameraReady: false } : {}) }); this.syncUi(); } } }
   },
   cancelConnecting() {
     this._startSequence = (this._startSequence || 0) + 1;
@@ -99,7 +108,7 @@ Page(sharePage({
     this._cameraReject?.(new Error("连接已取消")); this._cameraResolve = null; this._cameraReject = null;
     if (this._alive) this.setData({busy: false});
   },
-  cameraReady() { this.setData({ cameraReady: true }); if (this._cameraResolve) this._cameraResolve(); },
+  cameraReady() { if (!this._alive || !this._visible || !this.data.cameraEnabled) return; this.setData({ cameraReady: true }); if (this._cameraResolve) this._cameraResolve(); },
   cameraError(event) {
     const error = permissions.nativeFailure(event.detail || {}, { apiName: "camera", scope: "scope.camera" });
     if (this._cameraReject) this._cameraReject(error);
@@ -118,18 +127,32 @@ Page(sharePage({
     try { await this._room.finish(); } catch (e) { this.setData({ error: e.message }); } finally { if (this._alive) {this.setData({finishing: false});this.syncUi();} }
   },
   async back() {
-    if (this._leaving) return;
-    const unfinished = !!this._id && !ended(this.data.interview);
-    if (unfinished && !await ui.confirm("面试尚未结束", ["PREPARING", "DRAFT", "READY"].includes(this.data.interview?.status) ? "离开后可在面试记录中继续。确认离开当前页面？" : "离开会暂停面试，并保存已完成的回答和当前有效录音。确认离开？", "保存并离开")) return;
-    this._leaving = true; this._leaveGuard.set(false);
+    if (this._leaving || this._backPending) return;
+    this._backPending = true;
     try {
-      await this._room.pause();
-      const pages = getCurrentPages();
-      if (pages.length > 1) wx.navigateBack({ delta: 1 });
-      else wx.switchTab({ url: "/pages/home/index" });
-    } catch (e) { this._leaving = false; this.setData({ error: e.message }); this.syncUi(); }
+      const unfinished = !!this._id && !ended(this.data.interview);
+      if (unfinished && !await ui.confirm("离开当前面试？", "离开当前页面将暂停面试，已记录的回答会保留。确定离开吗？", "暂停离开", "继续面试")) return;
+      this._leaving = true; this._leaveGuard.set(false); this.cancelConnecting();
+      try {
+        await this._room.pause();
+        const pages = getCurrentPages();
+        if (pages.length > 1) wx.navigateBack({delta: 1});
+        else wx.switchTab({url: "/pages/home/index"});
+      } catch (error) {this._leaving = false; this.setData({error: error.message}); this.syncUi();}
+    } finally {this._backPending = false;}
+  },
+  leaveTouchStart(event) {
+    const touch = event.touches?.[0];
+    if (touch) this._leaveTouch = {x: touch.clientX, y: touch.clientY};
+  },
+  leaveTouchEnd(event) {
+    const start = this._leaveTouch, end = event.changedTouches?.[0]; this._leaveTouch = null;
+    if (!start || !end || this._leavePrompt || (start.x > 32 && start.x < (this._windowWidth || 375) - 32)) return;
+    if (Math.abs(end.clientX - start.x) < 90 || Math.abs(end.clientY - start.y) > 45) return;
+    this._leavePrompt = this.back().finally(() => {this._leavePrompt = null;});
   },
   interrupt() { this._room.interruptQuestion(); },
+  replayQuestion() { this._room.replayQuestion().catch(error => { if (this._alive) this.setData({ error: error.message }); }); },
   async continueThinking() { try { await this._room.continueThinking(); } catch (e) { if (this._alive) {this.setData({error: e.message});this.syncUi();} } },
   skipQuestion() { this._room.skipQuestion().catch(e => { this.setData({error: e.message}); this.syncUi(); }); },
   blockTouch() {},

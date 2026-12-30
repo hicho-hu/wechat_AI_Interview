@@ -21,7 +21,7 @@ test("an interrupted full question does not falsely fire a playback-complete cal
   const a=audio(),h=harness({wx:{createInnerAudioContext:()=>a}});const {PcmPlayer}=h.load("features/conversation/player");let ended=0,failed=0;
   const p=new PcmPlayer(()=>ended++,()=>failed++);p.play("/question.wav");a.handlers.error();assert.equal(ended,0);assert.equal(failed,1);p.dispose();
 });
-test("voice during a provisional question stops playback and submits only after that turn commits",async()=>{
+test("explicit early answering stops a protected provisional question and submits only after commit",async()=>{
   const native=recording(),calls=[],h=harness({wx:{env:{USER_DATA_PATH:"/synthetic"},getRecorderManager:()=>native,createInnerAudioContext:()=>audio(),getFileSystemManager:()=>({writeFile:options=>options.success(),unlink(){}})}});h.login();
   h.load("utils/upload").upload=async()=>({asset_id:"accepted-audio"});
   h.load("features/conversation/transport").streamAnswer=(iid,tid,body,key)=>{calls.push({iid,tid,body,key});return{promise:Promise.resolve(),abort(){}};};
@@ -30,7 +30,9 @@ test("voice during a provisional question stops playback and submits only after 
   room.row={id:"live",status:"IN_PROGRESS",mode:"VOICE",current_question:{id:"previous-turn"},conversation_features:{live_transcription:false,semantic_turn_completion:true}};room.turn=q;room.confirmed=false;room.active=true;room.duplex=true;room.audioDone=false;
   h.load("utils/api").post=async(_,body)=>({revision:body.revision,available:true,complete:true,wait_ms:1200});
   native.stop=()=>setTimeout(()=>native.handlers.stop({}),40);
-  room.player.play("/question.wav");await room.listen(true);
+  room.player.play("/question.wav");room.playbackGuard.start();await room.listen(true);
+  for(let n=0;n<6;n++)native.handlers.frame({frameBuffer:pcm(64,5000)});
+  assert.equal(room.player.mode,"url");room.state="questioning";room.interruptQuestion();
   for(let n=0;n<6;n++)native.handlers.frame({frameBuffer:pcm(64,5000)});
   assert.equal(room.bargedTurn,q.id);assert.equal(room.player.mode,"");
   room.capture.boundary.caption("我采用版本号控制并发写入，冲突时重试，从而避免覆盖新数据。");

@@ -179,6 +179,8 @@ export function renderPage(
       template: read("components/legal-footer/index.wxml"),
       style: css(read("components/legal-footer/index.wxss")),
     },
+    "ai-content-notice": { template: read("components/ai-content-notice/index.wxml"), style: css(read("components/ai-content-notice/index.wxss")) },
+    "experience-feedback": { template: read("components/experience-feedback/index.wxml"), style: css(read("components/experience-feedback/index.wxss")) },
     "state-card": {
       template: read("components/state-card/index.wxml"),
       style: css(read("components/state-card/index.wxss")),
@@ -215,6 +217,19 @@ export function renderPage(
     }
   `;
   let content = body;
+  content = content.replace(/<ai-content-notice([^>]*)><\/ai-content-notice>/g, (_, attrs) => {
+    const source = read("data/aiDisclosure.js");
+    const title = JSON.parse(source.match(/const AI_CONTENT_NOTICE\s*=\s*("[^"\n]*");/)[1]);
+    const detail = JSON.parse(source.match(/const AI_CONTENT_HINT\s*=\s*("[^"\n]*");/)[1]);
+    const id = "ai-disclosure-" + attached.length;
+    attached.push({id, html: addComponent("ai-content-notice", {title, detail, compact: /\bcompact(?:="true")?(?:\s|$)/.test(attrs)})});
+    return `<ai-content-notice id="${id}"></ai-content-notice>`;
+  });
+  content = content.replace(/<experience-feedback[^>]*><\/experience-feedback>/g, () => {
+    const id = "experience-feedback-" + attached.length;
+    if (data.experienceFeedback) attached.push({ id, html: addComponent("experience-feedback", data.experienceFeedback) });
+    return data.experienceFeedback ? `<experience-feedback id="${id}"></experience-feedback>` : '<experience-feedback></experience-feedback>';
+  });
   // State-card scopes are static props; render before mounting shadow roots.
   content = content.replace(
     /<state-card\s+([^>]*)><\/state-card>/g,
@@ -251,7 +266,7 @@ export function renderPage(
   }
   const mount = `for(const item of ${JSON.stringify(attached)})document.getElementById(item.id).attachShadow({mode:'open'}).innerHTML=item.html;`;
   const buttonDefaults = `
-    for (const b of [...document.querySelectorAll('button'), ...Array.from(document.querySelectorAll('state-card')).flatMap(h=>Array.from(h.shadowRoot.querySelectorAll('button')))]) {
+    for (const b of [...document.querySelectorAll('button'), ...Array.from(document.querySelectorAll('state-card,experience-feedback')).filter(h=>h.shadowRoot).flatMap(h=>Array.from(h.shadowRoot.querySelectorAll('button')))]) {
       b.classList.add('wx-button-type-default');
       if (b.disabled) b.classList.add('wx-button-disabled');
     }

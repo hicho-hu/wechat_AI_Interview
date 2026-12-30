@@ -4,7 +4,8 @@ const api = require("../../utils/api.js"),
   { leaveGuard } = require("../../utils/leaveGuard.js"),
   { PracticeVoice } = require("../../features/practice/voice.js"),
   { PracticeQuestionAudio } = require("../../features/practice/questionAudio.js"),
-  { membershipView } = require("../../utils/membership.js");
+  { membershipView } = require("../../utils/membership.js"),
+  { practiceClosingMessage } = require("../../features/conversation/closing.js");
 Page(sharePage({
   data: {
     loading: true,
@@ -20,6 +21,9 @@ Page(sharePage({
     recordSeconds: 0,
     voiceCaption: "",
     voiceNotice: "",
+    voiceTranscript: "",
+    voiceRetryable: false,
+    closingMessage: "",
     showRecorder: false,
     playing: 0,
     audioLoading: 0,
@@ -74,6 +78,7 @@ Page(sharePage({
         avatarUrl: api.absoluteUrl(user.avatar_url),
         initial: (user.nickname || "你").slice(0, 1),
       });
+      if (this._suspending) await this._suspending;
       await Promise.all([this.load(), this.refreshProfile()]);
     }
   },
@@ -94,7 +99,7 @@ Page(sharePage({
     this._visible = false;
     clearTimeout(this.timer);
     clearTimeout(this.explanationTimer);
-    this.voice?.cancel();
+    this._suspending = this.voice?.suspend().catch(error => this.safe({ voiceError: error.message }));
     this.audio?.stop();
     this.safe({ showRecorder: false, playing: 0 });
     this.save();
@@ -113,38 +118,40 @@ Page(sharePage({
     return "interviewer.answer.challenge." + this.owner + "." + this.id;
   },
   save() {
-    if (this.valid())
-      wx.setStorageSync(this.key(), {
-        text: this.data.text,
-        round: this.data.current?.round_no,
-      });
+    if (!this.valid()) return;
+    if (!this.data.current) { wx.removeStorageSync(this.key()); return; }
+    wx.setStorageSync(this.key(), { text: this.data.text, transcript: this.data.voiceTranscript, round: this.data.current.round_no });
+  },
+  applySession(session, completedHere = false) {
+    if (!this.valid()) return;
+    clearTimeout(this.timer);
+    const previous = this.data.session;
+    const open = session.status === "IN_PROGRESS";
+    const current = open ? session.rounds.find(round => round.answer == null) || null : null;
+    const draft = wx.getStorageSync(this.key());
+    const changed = current?.round_no !== this.data.current?.round_no;
+    const closed = ["FINISHING", "COMPLETED", "REPORT_FAILED"].includes(session.status);
+    if (changed && this.data.current) this.voice?.cancel();
+    this.setData({ session, current, closingMessage: this.data.isBank && closed ? session.closing_message || practiceClosingMessage : "",
+      ...(draft?.round === current?.round_no && current ? { text: draft.text || "", voiceTranscript: draft.transcript || "" } : changed || !current ? { text: "", voiceTranscript: "" } : {}),
+    });
+    if (!current) wx.removeStorageSync(this.key());
+    this._leaveGuard.set(open && this._visible);
+    if (current && this._visible) this.voice?.restore(this.id, current.round_no);
+    if (session.status === "FINISHING" && this._visible) this.timer = setTimeout(() => this.load(), 1800);
+    if (this.data.isBank && closed && this._visible && (completedHere || previous?.status === "IN_PROGRESS") && !this.closingAnnounced) {
+      this.closingAnnounced = true;
+      void this.audio?.toggle("closing");
+    }
   },
   async load() {
     clearTimeout(this.timer);
+    const sequence = this.loadSequence = (this.loadSequence || 0) + 1;
     try {
       const session = await api.request(this.path());
-      if (!this.valid()) return;
-      const current =
-          session.rounds.find((round) => round.answer == null) || null,
-        draft = wx.getStorageSync(this.key()),
-        changed = current?.round_no !== this.data.current?.round_no;
-      this.setData({
-        session,
-        current,
-        ...(draft?.round === current?.round_no
-          ? { text: draft.text || "" }
-          : changed
-            ? { text: "" }
-            : {}),
-      });
-      this._leaveGuard.set(session.status === "IN_PROGRESS");
-      if (session.status === "FINISHING" && this._visible)
-        this.timer = setTimeout(() => this.load(), 1800);
-    } catch (error) {
-      this.safe({ error: error.message });
-    } finally {
-      this.safe({ loading: false });
-    }
+      if (this.valid() && sequence === this.loadSequence) this.applySession(session);
+    } catch (error) { if (sequence === this.loadSequence) this.safe({ error: error.message }); }
+    finally { if (sequence === this.loadSequence) this.safe({ loading: false }); }
   },
   input(event) {
     this.safe({ text: (event.detail.value || "").slice(0, 100000) });
@@ -154,6 +161,8 @@ Page(sharePage({
     if (
       this.data.busy ||
       this.data.voiceBusy ||
+      this.data.voiceRetryable ||
+      this.data.voiceTranscript ||
       this.data.recording ||
       !this.data.text.trim() ||
       !this.data.current
@@ -173,12 +182,12 @@ Page(sharePage({
           "challenge-answer-" + this.owner + "-" + this.id,
           body,
         ),
-        timeout: 90000,
+        timeout: 180000,
       });
       if (!this.valid()) return;
+      this.loadSequence = (this.loadSequence || 0) + 1;
       wx.removeStorageSync(this.key());
-      this.setData({ text: "", session, current: null });
-      await this.load();
+      this.applySession(session, true);
     } catch (error) {
       this.safe({ error: error.message });
       if (this.valid()) await this.load();
@@ -190,7 +199,10 @@ Page(sharePage({
     if (
       this.data.busy ||
       this.data.voiceBusy ||
+      this.data.voiceRetryable ||
+      this.data.voiceTranscript ||
       this.data.recording ||
+      (!this.data.text.trim() && !this.data.session?.rounds?.some(round => round.answer)) ||
       !(await ui.confirm(
         "结束本题作答？",
         "将根据已提交及当前输入的回答生成复盘报告。",
@@ -202,15 +214,19 @@ Page(sharePage({
       return;
     }
     this.safe({ busy: true, error: "" });
+    this.audio?.stop();
     try {
-      await api.post(
+      const session = await api.post(
         this.path("/finish"),
         {},
         {
-          key: api.actionKey("challenge-finish-" + this.owner + "-" + this.id),
+          key: api.actionKey("challenge-finish-" + this.owner + "-" + this.id), timeout: 180000,
         },
       );
-      if (this.valid()) await this.load();
+      if (this.valid()) {
+        if (session?.rounds) { this.loadSequence = (this.loadSequence || 0) + 1; this.applySession(session, true); }
+        else await this.load();
+      }
     } catch (error) {
       this.safe({ error: error.message });
     } finally {
@@ -241,32 +257,45 @@ Page(sharePage({
     )
       return;
     this.audio?.stop();
-    this.safe({ showRecorder: true, playing: 0, voiceError: "" });
+    this.safe({ showRecorder: true, playing: 0, ...(this.data.voiceRetryable || this.data.voiceTranscript ? {} : { voiceError: "" }) });
   },
-  closeRecorder() {
+  async closeRecorder() {
     if (this.data.voiceBusy) return;
-    this.voice?.cancel();
+    if (this.data.recording) {
+      if (!await ui.confirm("放弃这段录音？", "录音尚未完成转写，原有文字回答会保留。", "放弃录音")) return;
+      this.voice?.cancel();
+    }
     this.safe({ showRecorder: false });
   },
+  async discardRecording() {
+    if (this.data.voiceBusy || !this.data.voiceRetryable || !await ui.confirm("放弃这段录音？", "原有文字回答会保留。", "放弃录音")) return;
+    this.voice?.cancel(); this.safe({ showRecorder: false });
+  },
   async record() {
-    if (!this.voice || !this.data.current || this.data.voiceBusy) return;
+    if (!this.voice || !this.data.current || this.data.voiceBusy || this.data.voiceTranscript) return;
     if (this.data.recording) this.voice.stop();
+    else if (this.data.voiceRetryable) await this.voice.retry();
     else await this.voice.start(this.id, this.data.current.round_no);
   },
   appendVoice(text, round) {
     if (!this.valid() || this.data.current?.round_no !== round) return;
-    const joined = this.data.text + (this.data.text.trim() ? "\n" : "") + text;
-    this.setData({
-      text: joined.slice(0, 100000),
-      showRecorder: false,
-      ...(joined.length > 100000
-        ? { error: "文本已达100000字符上限，语音内容仅追加可容纳部分。" }
-        : {}),
-    });
+    const addition = text.trim();
+    if (!addition) return;
+    const current = this.data.text;
+    const joined = current + (current && !current.endsWith("\n") ? "\n" : "") + addition;
+    if (joined.length > 100000) {
+      this.setData({ voiceTranscript: addition, voiceError: "追加后将超过 100000 字符，请先精简回答。转写内容已保留。", showRecorder: true });
+    } else this.setData({ text: joined, voiceTranscript: "", showRecorder: false, voiceError: "" });
     this.save();
   },
+  appendRetainedVoice() { if (this.data.current && this.data.voiceTranscript) this.appendVoice(this.data.voiceTranscript, this.data.current.round_no); },
+  async discardTranscript() {
+    if (!this.data.voiceTranscript || !await ui.confirm("放弃这段待追加的转写？", "原有文字回答会保留。", "放弃转写")) return;
+    this.safe({ voiceTranscript: "", voiceError: "", showRecorder: false }); this.save();
+  },
+  playClosing() { if (!this.data.showRecorder && this.data.closingMessage) return this.audio?.toggle("closing"); },
   async playQuestion(event) {
-    if (!this.data.isBank || this.data.recording || this.data.voiceBusy || this.data.showRecorder) return;
+    if (!this.data.isBank || this.data.recording || this.data.voiceBusy || this.data.busy || this.data.showRecorder) return;
     const round = Number(event.currentTarget.dataset.round);
     if (Number.isInteger(round) && round > 0) await this.audio.toggle(round);
   },
@@ -321,6 +350,13 @@ Page(sharePage({
     } catch (error) {
       this.safe({ explanationError: error.message });
     }
+  },
+  async regenerate() {
+    if (this.kind !== "bank" || this.data.busy || this.data.session?.status !== "COMPLETED") return;
+    this.safe({ busy: true, error: "" });
+    try { const session = await api.post(this.path("/report/regenerate"), {}, { key: api.nonce(), timeout: 30000 }); if (this.valid()) this.applySession(session); }
+    catch (error) { this.safe({ error: error.message }); }
+    finally { this.safe({ busy: false }); }
   },
   async again() {
     if (this.data.busy || this.kind !== "bank") return;

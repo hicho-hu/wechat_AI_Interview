@@ -1,4 +1,6 @@
-<view class="page session-page">
+<view class="conversation-nav" style="height:{{statusBarHeight + navBarHeight}}px;padding-top:{{statusBarHeight}}px"><view class="nav-row" style="height:{{navBarHeight}}px"><button class="nav-back" bindtap="back" aria-label="返回并确认离开"><text>‹</text><text class="nav-back-label">返回</text></button><text class="nav-title">天天AI面试</text></view></view>
+<view class="page session-page" bindtouchstart="leaveTouchStart" bindtouchend="leaveTouchEnd">
+  <ai-content-notice compact wx:if="{{question || previous.length || processing || (interview && (interview.status === 'PREPARING' || interview.status === 'DRAFT'))}}"/>
   <state-card wx:if="{{loading}}" title="正在恢复面试…" loading />
   <block wx:if="{{interview}}">
     <view class="between session-heading" >
@@ -11,7 +13,8 @@
         <text class="sub">{{interview.statusLabel}}</text>
       </view >
     </view >
-    <block wx:if="{{interview.status === 'DRAFT' || interview.status === 'PREPARING'}}" >
+    <block wx:if="{{closingMessage}}"><view class="card section"><view class="section-title">天天AI面试官 · 结束语</view><view class="sub prewrap section">{{closingMessage}}</view><button class="primary section" bindtap="viewReport"><text class="button-label">查看面试复盘</text></button></view></block>
+    <block wx:elif="{{interview.status === 'DRAFT' || interview.status === 'PREPARING'}}" >
       <state-card title="正在准备面试问题…" loading />
       <button class="ghost" bindtap="cancel" disabled="{{busy}}"><text class="button-label">取消准备</text></button>
     </block >
@@ -88,7 +91,7 @@
             <view wx:else class="record-zone" >
               <button class="record-button {{recording ? 'is-recording' : ''}}" bindtap="record" disabled="{{busy || (timeExpired && !recording)}}" ><app-icon name="{{recording ? 'stop' : 'mic'}}" size="55" tone="light" /></button >
               <view class="record-hint" >{{recording ? '正在录制 ' + recordingTime + ' · 点击结束' : '点击开始' + (inputMode === 'VIDEO' ? '录像' : '录音')}}</view >
-              <text class="sub" >{{inputMode === 'VIDEO' ? '单段最长 2 分钟' : '单段最长 3 分钟'}}</text >
+              <text class="sub" >支持连续作答，系统自动分段保存</text >
             </view >
           </block >
           <view wx:if="{{inputMode === 'TEXT'}}" class="between answer-foot" >
@@ -117,7 +120,8 @@
     <button wx:if="{{!permissionIssue}}" class="link" bindtap="refresh"><text class="button-label">刷新进度</text></button >
     <button wx:if="{{permissionIssue.actionLabel}}" class="link" bindtap="settings" ><text class="button-label">{{permissionIssue.actionLabel}}</text></button>
   </view >
-  <view class="footer-note" >离开页面后自动暂停。</view >
+  <view wx:if="{{interview.lifetimeText}}" class="notice section">{{interview.lifetimeText}}</view>
+  <view class="footer-note" >离开页面后自动暂停，首次开始后24小时自动结束。</view >
 
 <view wx:if="{{question}}" class="card section"><button class="link" bindtap="shareQuestion"><text class="button-label">分享这道题，邀请好友挑战</text></button><button class="link" bindtap="askFriend"><text class="button-label">向好友求助</text></button></view>
 </view>

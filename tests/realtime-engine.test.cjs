@@ -155,7 +155,7 @@ test("manual answer completion bypasses semantic waiting and ignores repeated ta
   room.capture={turnId:"one",userSpoken:true,gate:{voiced:500},boundary:{dispose(){disposed++;}}};
   room.endSpeech=async()=>{submitted++;room.capture.stopping=true;};
   await room.completeAnswer();await room.completeAnswer();assert.equal(submitted,1);assert.equal(disposed,1);
-  room.capture={userSpoken:false,gate:{voiced:0}};await assert.rejects(room.completeAnswer(),/请先回答/);
+  room.capture={userSpoken:false,gate:{voiced:0}};await assert.rejects(room.completeAnswer(),/暂未收到录音/);
 });
 
 

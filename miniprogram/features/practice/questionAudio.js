@@ -27,12 +27,8 @@ class PracticeQuestionAudio {
     if (!this.current(c)) return;
     this.update({ audioLoading: c.round, playing: 0, error: "" });
     try {
-      const path =
-        "/question-practice/sessions/" +
-        encodeURIComponent(this.sessionId) +
-        "/rounds/" +
-        c.round +
-        "/audio";
+      const path = "/question-practice/sessions/" + encodeURIComponent(this.sessionId) +
+        (c.round === "closing" ? "/closing-audio" : "/rounds/" + c.round + "/audio");
       const media = await api.post(path, {}, { timeout: 60000 });
       if (!this.current(c)) return;
       const expected = "/api/v1" + path + "/content";
@@ -91,6 +87,15 @@ class PracticeQuestionAudio {
         if (active()) {
           clearTimeout(c.timer);
           this.update({ audioLoading: 0, playing: c.round });
+          clearInterval(c.watch);
+          c.lastTime = 0; c.lastAdvance = Date.now();
+          c.watch = setInterval(() => {
+            if (!active()) return;
+            const current = audio.currentTime, duration = audio.duration;
+            if (Number.isFinite(current) && current > c.lastTime + 0.01) { c.lastTime = current; c.lastAdvance = Date.now(); }
+            if (duration > 0 && Number.isFinite(current) && current >= duration - 0.03) this.stop();
+            else if (Date.now() - c.lastAdvance > 10000) this.failed(c);
+          }, 250);
         }
       });
       audio.onEnded(() => {
@@ -116,14 +121,14 @@ class PracticeQuestionAudio {
     if (c.retry++ < 1 && this.current(c)) void this.load(c);
     else if (this.current(c)) {
       this.stop();
-      this.update({ error: "题目音频播放失败，请检查设备音量后重试" });
+      this.update({ error: (c.round === "closing" ? "结束语" : "题目") + "音频播放失败，请检查设备音量后重试" });
     }
   }
   remove(file) {
     if (file) wx.getFileSystemManager().unlink({ filePath: file, fail() {} });
   }
   release(c) {
-    clearTimeout(c.timer);
+    clearTimeout(c.timer); clearInterval(c.watch);
     const audio = c.audio;
     c.audio = null;
     if (audio) {
